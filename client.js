@@ -142,6 +142,8 @@ window.__ModuleLoader__.load({
       'fetch.timedOut': '等待超时，剩下的仓库先跳过了',
       'state.reposTruncated': '仓库数量已达扫描上限，部分仓库未列出',
       'state.reposSkipped': '{count} 个目录不是有效仓库根，已跳过',
+      'state.reposSkippedShort': '已跳过 {count} 个目录',
+      'state.reposSkippedDetail': '非有效 Git 仓库根或位于工作区边界外的目录已自动跳过（例如包含多个独立仓库的父级目录）。',
       'state.truncated': '结果已截断，仅显示部分提交',
       'error.busy': '请求过于频繁，请稍后再试',
       'detail.retry': '重试',
@@ -171,6 +173,9 @@ window.__ModuleLoader__.load({
       'changes.filterPlaceholder': '筛选文件路径 / 仓库名',
       'changes.empty': '所有仓库都没有未提交改动。',
       'changes.cleanRepo': '没有未提交改动。',
+      'changes.cleanTag': '无改动',
+      'changes.onlyDirty': '仅看改动',
+      'changes.onlyDirtyHint': '仅显示有未提交改动的仓库',
       'changes.cleanCount': '{count} 个仓库无改动',
       'changes.staged': '暂存',
       'changes.unstaged': '未暂存',
@@ -185,6 +190,7 @@ window.__ModuleLoader__.load({
       'changes.error': '工作区改动读取失败：{message}',
       'changes.truncated': '改动文件过多，仅显示部分结果',
       'changes.summary': '{repos} 个仓库有改动 · {files} 个文件 · +{insertions} −{deletions}',
+      'changes.summaryNoDiff': '{repos} 个仓库有改动 · {files} 个文件',
       'changes.repoSummary': '{files} 个文件',
       'changes.openDiff': '在右侧栏打开差异',
       'changes.noMatch': '没有匹配的改动文件。',
@@ -304,6 +310,8 @@ window.__ModuleLoader__.load({
       'fetch.timedOut': 'Timed out; the remaining repositories were skipped',
       'state.reposTruncated': 'Repository scan hit its limit; some repositories are not listed',
       'state.reposSkipped': '{count} directories are not valid repository roots and were skipped',
+      'state.reposSkippedShort': '{count} skipped',
+      'state.reposSkippedDetail': 'Directories that are not valid Git repository roots or lie outside the workspace boundary were skipped automatically (for example, a parent directory containing multiple repositories).',
       'state.truncated': 'Results were truncated; only part of the history is shown',
       'error.busy': 'Too many requests at once; try again in a moment',
       'detail.retry': 'Retry',
@@ -333,6 +341,9 @@ window.__ModuleLoader__.load({
       'changes.filterPlaceholder': 'Filter file path or repository',
       'changes.empty': 'No repository has uncommitted changes.',
       'changes.cleanRepo': 'No uncommitted changes.',
+      'changes.cleanTag': 'Clean',
+      'changes.onlyDirty': 'Changed only',
+      'changes.onlyDirtyHint': 'Show only repositories with uncommitted changes',
       'changes.cleanCount': '{count} clean repositories',
       'changes.staged': 'Staged',
       'changes.unstaged': 'Unstaged',
@@ -347,6 +358,7 @@ window.__ModuleLoader__.load({
       'changes.error': 'Working-tree changes failed: {message}',
       'changes.truncated': 'Too many changed files; only part of the result is shown',
       'changes.summary': '{repos} repos with changes · {files} files · +{insertions} −{deletions}',
+      'changes.summaryNoDiff': '{repos} repos with changes · {files} files',
       'changes.repoSummary': '{files} files',
       'changes.openDiff': 'Open diff in the right sidebar',
       'changes.noMatch': 'No changed file matches this filter.',
@@ -373,6 +385,8 @@ window.__ModuleLoader__.load({
 .gm-seg button[disabled]{opacity:.5;cursor:default}
 .gm-tool{height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:0 0;padding:0 8px;border-radius:var(--dsw-radius-sm,4px);color:var(--dsw-alias-label-secondary);cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
 .gm-tool:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.16));color:var(--dsw-alias-label-primary)}
+.gm-tool-active{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);font-weight:600}
+.gm-tool-active:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent);color:var(--dsw-alias-brand-primary)}
 .gm-tool[disabled]{opacity:.45;cursor:default}
 .gm-tool[aria-busy=true]{color:var(--dsw-alias-brand-primary)}
 .gm-tool svg{width:15px;height:15px;display:block;flex:none}
@@ -395,6 +409,7 @@ window.__ModuleLoader__.load({
 .gm-chip-error{color:var(--dsw-alias-state-error-primary)}
 .gm-chip-track{display:inline-flex;gap:4px;font-size:10px;font-variant-numeric:tabular-nums}
 .gm-up{color:var(--dsw-alias-state-warn-primary)}
+.gm-up-ahead{color:var(--dsw-alias-brand-primary)}
 .gm-down{color:var(--dsw-alias-label-secondary)}
 .gm-dialog-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.42)}
 .gm-dialog{width:min(440px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:18px 20px 16px;border:.5px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base);box-shadow:0 16px 48px rgba(0,0,0,.28);color:var(--dsw-alias-label-primary)}
@@ -545,22 +560,27 @@ window.__ModuleLoader__.load({
 .gm-mode-badge{font-size:10px;line-height:1.5;padding:0 5px;border-radius:3px;border:.5px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);color:var(--dsw-alias-brand-primary);font-variant-numeric:tabular-nums}
 .gm-summary{gap:8px;flex-wrap:wrap}
 .gm-summary-part+.gm-summary-part::before{content:'·';margin-right:8px;opacity:.45}
-.gm-summary-link{border:0;background:0 0;padding:0;font:inherit;font-size:12px;cursor:pointer;color:var(--dsw-alias-state-warn-primary);text-decoration:underline;text-underline-offset:2px}
+.gm-summary-link{border:0;background:0 0;padding:0;font:inherit;font-size:12px;cursor:pointer;color:var(--dsw-alias-state-warn-primary);text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px}
 .gm-summary-link:hover{color:var(--dsw-alias-label-primary)}
 .gm-summary-link:focus-visible{outline:none;border-radius:2px;box-shadow:0 0 0 2px var(--dsw-alias-brand-primary)}
+.gm-skipped-detail{flex-basis:100%;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);padding:6px 10px;border:.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm,4px);background:var(--dsw-alias-bg-layer-1)}
 .gm-grow{flex:auto;min-width:0}
 .gm-changes{padding:4px 16px 24px}
 .gm-wt-repo{margin:6px 0 2px;border:.5px solid var(--dsw-alias-border-l1);border-radius:6px;overflow:hidden;background:var(--dsw-alias-bg-base)}
 .gm-wt-head{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;outline:none;user-select:none;background:var(--dsw-alias-bg-layer-1)}
 .gm-wt-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.16))}
+.gm-wt-repo-clean .gm-wt-head{background:var(--dsw-alias-bg-base);padding-top:7px;padding-bottom:7px}
+.gm-wt-repo-clean .gm-wt-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.16))}
 .gm-wt-head:focus-visible{box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}
 .gm-wt-name{flex:none;max-width:240px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm-wt-track{flex:none;display:inline-flex;gap:4px;font-size:10px;font-variant-numeric:tabular-nums}
 .gm-wt-files{flex:none;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.gm-wt-clean-tag{flex:none;font-size:11px;color:var(--dsw-alias-label-secondary);opacity:.78}
+.gm-wt-sep{flex:none;color:var(--dsw-alias-border-l2);font-size:11px;user-select:none}
 .gm-wt-group{border-top:.5px solid var(--dsw-alias-border-l1)}
 .gm-wt-group-title{display:flex;align-items:center;gap:6px;padding:4px 12px 3px;font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary)}
 .gm-wt-group-count{flex:none;font-size:10px;line-height:1.5;padding:0 5px;border-radius:3px;background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l1);font-variant-numeric:tabular-nums}
-.gm-wt-row{display:flex;align-items:baseline;gap:8px;padding:2px 12px 2px 24px;outline:none;cursor:pointer}
+.gm-wt-row{display:flex;align-items:baseline;gap:8px;padding:3px 12px 3px 24px;outline:none;cursor:pointer}
 .gm-wt-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.16))}
 .gm-wt-row:focus-visible{box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}
 .gm-wt-row-disabled{cursor:default;opacity:.55}
@@ -582,6 +602,7 @@ window.__ModuleLoader__.load({
 .gm-wt-error .gm-wt-name{color:var(--dsw-alias-state-error-primary)}
 .gm-wt-error-msg{padding:4px 12px 6px;font-size:11px;color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .gm-wt-note{padding:4px 12px 6px;font-size:11px;color:var(--dsw-alias-state-warn-primary)}
+.gm-wt-note-clean{padding:6px 12px 8px 28px;font-size:12px;color:var(--dsw-alias-label-secondary);border-top:.5px solid var(--dsw-alias-border-l1)}
 .gm-summary-filtered{min-width:76px;text-align:right;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
 /* The Git log tab is a full-surface inspection view: while it is mounted the
    conversation composer is hidden so the timeline can use the whole height. The
@@ -950,13 +971,27 @@ window.__ModuleLoader__.load({
       return h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, name)
     }
 
-    /** 视图顶部工具条：标题与刷新。 */
-    function renderToolbar({ t, loading, onRefresh }) {
+    /** 视图顶部工具条：标题、过滤与刷新。 */
+    function renderToolbar({ t, loading, onlyDirty, hasRepos, onToggleOnlyDirty, onRefresh }) {
       return h(
         'div',
         { className: 'gm-toolbar' },
         h('div', { className: 'gm-heading' }, h('span', { className: 'gm-heading-text' }, t('view.label'))),
         h('span', { className: 'gm-spacer' }),
+        hasRepos
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: onlyDirty ? 'gm-tool gm-tool-active' : 'gm-tool',
+                title: t('changes.onlyDirtyHint'),
+                'aria-pressed': onlyDirty ? 'true' : 'false',
+                'data-gm-action': 'only-dirty',
+                onClick: onToggleOnlyDirty,
+              },
+              (onlyDirty ? '✓ ' : '') + t('changes.onlyDirty'),
+            )
+          : null,
         h(
           'button',
           {
@@ -986,13 +1021,15 @@ window.__ModuleLoader__.load({
       changeRepos,
       changeGroups,
       changeTotals,
-      collapsedChangeRepos,
+      repoExpandOverrides,
+      onlyDirty,
+      skippedExpanded,
       colors,
       changeRepoFiles,
       onToggleChangeRepo,
+      onToggleSkippedDetail,
       onOpenWorktreeDiff,
     }) {
-      const collapsedKeys = new Set(collapsedChangeRepos)
       const renderChangeRow = (repo, scope, file) => {
         const filePath = typeof file.path === 'string' ? file.path : ''
         const rawStatus = typeof file.status === 'string' && file.status !== '' ? file.status.charAt(0) : ''
@@ -1049,10 +1086,16 @@ window.__ModuleLoader__.load({
       for (const group of changeGroups) {
         const repo = group.repo
         const repoKey = repo.path ?? repo.name
-        const collapsed = collapsedKeys.has(repoKey)
+        const fileCount = changeRepoFiles(repo)
+        const isClean = !group.repoError && fileCount === 0
+        const collapsed = Object.prototype.hasOwnProperty.call(repoExpandOverrides, repoKey)
+          ? !repoExpandOverrides[repoKey]
+          : isClean
         const color = colors.get(repo.name) ?? PALETTE[0]
         const upstream = repo.upstream
         const totals = repo.totals ?? {}
+        const hasUpstream =
+          upstream !== null && upstream !== undefined && (upstream.ahead > 0 || upstream.behind > 0)
         const headChildren = [
           h(CaretGlyph, { key: 'caret', collapsed }),
           h('span', { className: 'gm-chip-dot', key: 'dot', style: { background: color } }),
@@ -1064,36 +1107,54 @@ window.__ModuleLoader__.load({
           headChildren.push(h('span', { className: 'gm-branch', key: 'branch', title: repo.branch }, repo.branch))
         }
         headChildren.push(h('span', { className: 'gm-grow', key: 'grow' }))
-        if (upstream !== null && upstream !== undefined) {
+        if (hasUpstream) {
+          const diverged = upstream.behind > 0
           headChildren.push(
             h(
               'span',
               { className: 'gm-wt-track', key: 'track' },
               upstream.ahead > 0
-                ? h('span', { className: 'gm-up', title: text(t, 'upstream.ahead', { count: upstream.ahead }) }, '↑' + upstream.ahead)
+                ? h(
+                    'span',
+                    {
+                      className: diverged ? 'gm-up' : 'gm-up gm-up-ahead',
+                      title: text(t, 'upstream.ahead', { count: upstream.ahead }),
+                    },
+                    '↑' + upstream.ahead,
+                  )
                 : null,
               upstream.behind > 0
-                ? h('span', { className: 'gm-down', title: text(t, 'upstream.behind', { count: upstream.behind }) }, '↓' + upstream.behind)
+                ? h(
+                    'span',
+                    { className: 'gm-up', title: text(t, 'upstream.behind', { count: upstream.behind }) },
+                    '↓' + upstream.behind,
+                  )
                 : null,
             ),
           )
         }
-        headChildren.push(
-          h(
-            'span',
-            { className: 'gm-wt-counts', key: 'totals' },
-            h('span', { className: 'gm-wt-add' }, '+' + (typeof totals.insertions === 'number' ? totals.insertions : 0)),
-            h('span', { className: 'gm-wt-del' }, '−' + (typeof totals.deletions === 'number' ? totals.deletions : 0)),
-          ),
-          h('span', { className: 'gm-wt-files', key: 'files' }, text(t, 'changes.repoSummary', { files: changeRepoFiles(repo) })),
-        )
+        if (isClean) {
+          if (hasUpstream) headChildren.push(h('span', { className: 'gm-wt-sep', key: 'sep' }, '·'))
+          headChildren.push(h('span', { className: 'gm-wt-clean-tag', key: 'clean' }, t('changes.cleanTag')))
+        } else {
+          headChildren.push(
+            h(
+              'span',
+              { className: 'gm-wt-counts', key: 'totals' },
+              h('span', { className: 'gm-wt-add' }, '+' + (typeof totals.insertions === 'number' ? totals.insertions : 0)),
+              h('span', { className: 'gm-wt-del' }, '−' + (typeof totals.deletions === 'number' ? totals.deletions : 0)),
+            ),
+            h('span', { className: 'gm-wt-files', key: 'files' }, text(t, 'changes.repoSummary', { files: fileCount })),
+          )
+        }
         changeItems.push(
           h(
             'div',
             {
-              className: group.repoError ? 'gm-wt-repo gm-wt-error' : 'gm-wt-repo',
+              className: group.repoError ? 'gm-wt-repo gm-wt-error' : isClean ? 'gm-wt-repo gm-wt-repo-clean' : 'gm-wt-repo',
               key: repoKey,
               'data-gm-wt-repo': repo.name,
+              'data-gm-wt-state': group.repoError ? 'error' : isClean ? 'clean' : 'dirty',
             },
             h(
               'div',
@@ -1103,11 +1164,11 @@ window.__ModuleLoader__.load({
                 tabIndex: 0,
                 'aria-expanded': !collapsed,
                 title: typeof repo.path === 'string' ? repo.path : repo.name,
-                onClick: () => onToggleChangeRepo(repoKey),
+                onClick: () => onToggleChangeRepo(repoKey, collapsed),
                 onKeyDown: (event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
-                    onToggleChangeRepo(repoKey)
+                    onToggleChangeRepo(repoKey, collapsed)
                   }
                 },
               },
@@ -1127,8 +1188,8 @@ window.__ModuleLoader__.load({
                     files.map((file) => renderChangeRow(repo, scope, file)),
                   )
                 }),
-            !collapsed && !group.repoError && changeRepoFiles(repo) === 0
-              ? h('div', { className: 'gm-wt-note' }, t('changes.cleanRepo'))
+            !collapsed && isClean
+              ? h('div', { className: 'gm-wt-note-clean' }, t('changes.cleanRepo'))
               : null,
             !collapsed && !group.repoError && repo.filesTruncated === true
               ? h('div', { className: 'gm-wt-note' }, t('changes.repoTruncated'))
@@ -1137,16 +1198,22 @@ window.__ModuleLoader__.load({
         )
       }
 
+      const hasDiffCounts = changeTotals.insertions > 0 || changeTotals.deletions > 0
       const changesSummaryParts = [
         h(
           'span',
           { className: 'gm-summary-part', key: 'summary' },
-          text(t, 'changes.summary', {
-            repos: changeTotals.dirty,
-            files: changeTotals.files,
-            insertions: changeTotals.insertions,
-            deletions: changeTotals.deletions,
-          }),
+          hasDiffCounts
+            ? text(t, 'changes.summary', {
+                repos: changeTotals.dirty,
+                files: changeTotals.files,
+                insertions: changeTotals.insertions,
+                deletions: changeTotals.deletions,
+              })
+            : text(t, 'changes.summaryNoDiff', {
+                repos: changeTotals.dirty,
+                files: changeTotals.files,
+              }),
         ),
       ]
 
@@ -1162,7 +1229,19 @@ window.__ModuleLoader__.load({
       }
       if ((changesData?.reposSkipped ?? 0) > 0) {
         changesWarnings.push(
-          h('span', { className: 'gm-meta gm-meta-warn', key: 'repos-skipped' }, text(t, 'state.reposSkipped', { count: changesData.reposSkipped })),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'gm-summary-link',
+              key: 'repos-skipped',
+              title: t('state.reposSkippedDetail'),
+              'aria-expanded': skippedExpanded ? 'true' : 'false',
+              'data-gm-action': 'skipped-detail',
+              onClick: onToggleSkippedDetail,
+            },
+            text(t, 'state.reposSkippedShort', { count: changesData.reposSkipped }) + (skippedExpanded ? ' ▴' : ' ▾'),
+          ),
         )
       }
       if (changesData?.truncated === true) {
@@ -1177,6 +1256,9 @@ window.__ModuleLoader__.load({
         { className: 'gm-bar' },
         h('div', { className: 'gm-meta gm-summary' }, changesData === null ? null : changesSummaryParts),
         changesWarnings,
+        skippedExpanded && (changesData?.reposSkipped ?? 0) > 0
+          ? h('div', { className: 'gm-skipped-detail' }, t('state.reposSkippedDetail'))
+          : null,
       )
 
       let changesBody
@@ -1191,6 +1273,8 @@ window.__ModuleLoader__.load({
       } else if (changeRepos.length === 0) {
         const emptyKey = changesData !== null && changesData.totalRepos === 0 ? 'state.empty' : 'changes.empty'
         changesBody = h('div', { className: 'gm-status', 'data-gm-state': 'empty' }, t(emptyKey))
+      } else if (onlyDirty && changeGroups.length === 0) {
+        changesBody = h('div', { className: 'gm-status', 'data-gm-state': 'empty' }, t('changes.empty'))
       } else {
         changesBody = h('div', { className: 'gm-list gm-changes', 'data-gm-count': changeGroups.length, ref: listRef }, changeItems)
       }
@@ -1284,7 +1368,9 @@ window.__ModuleLoader__.load({
         )
 
         const [changesState, setChangesState] = useState({ status: 'idle', data: null, failure: null, key: '' })
-        const [collapsedChangeRepos, setCollapsedChangeRepos] = useState([])
+        const [repoExpandOverrides, setRepoExpandOverrides] = useState({})
+        const [onlyDirty, setOnlyDirty] = useState(false)
+        const [skippedExpanded, setSkippedExpanded] = useState(false)
         const [reloadToken, setReloadToken] = useState(0)
         const [openDiffError, setOpenDiffError] = useState(null)
         const changesAbortRef = useRef(null)
@@ -1317,7 +1403,9 @@ window.__ModuleLoader__.load({
           changesAbortRef.current?.abort()
           changesAbortRef.current = null
           setOpenDiffError(null)
-          setCollapsedChangeRepos([])
+          setRepoExpandOverrides({})
+          setOnlyDirty(false)
+          setSkippedExpanded(false)
           setChangesState({ status: 'idle', data: null, failure: null, key: '' })
         }, [workspaceKey])
 
@@ -1401,10 +1489,11 @@ window.__ModuleLoader__.load({
           return { insertions, deletions, files, dirty, clean }
         }, [changesData])
 
-        /** 按仓库分组的改动：错误仓库在前，其余只保留有改动的仓库。 */
+        /** 按仓库分组的改动：错误仓库最前，有改动的仓库置顶展开，无改动仓库默认折叠在后。 */
         const changeGroups = useMemo(() => {
           const errors = []
-          const active = []
+          const dirty = []
+          const clean = []
           for (const repo of changeRepos) {
             const repoError = typeof repo.error === 'string' && repo.error !== ''
             const lists = {
@@ -1418,23 +1507,31 @@ window.__ModuleLoader__.load({
               errors.push(group)
               continue
             }
-            active.push(group)
+            if (changeRepoFiles(repo) > 0) dirty.push(group)
+            else if (!onlyDirty) clean.push(group)
           }
-          return [...errors, ...active]
-        }, [changesData])
+          return [...errors, ...dirty, ...clean]
+        }, [changesData, onlyDirty])
 
         const refresh = useCallback(() => {
           setReloadToken((value) => value + 1)
         }, [])
-        const toggleChangeRepo = useCallback((key) => {
-          setCollapsedChangeRepos((previous) =>
-            previous.includes(key) ? previous.filter((value) => value !== key) : [...previous, key],
-          )
+        const toggleChangeRepo = useCallback((key, currentlyCollapsed) => {
+          setRepoExpandOverrides((previous) => ({ ...previous, [key]: currentlyCollapsed }))
+        }, [])
+        const toggleOnlyDirty = useCallback(() => {
+          setOnlyDirty((previous) => !previous)
+        }, [])
+        const toggleSkippedDetail = useCallback(() => {
+          setSkippedExpanded((previous) => !previous)
         }, [])
 
         const toolbar = renderToolbar({
           t,
           loading: changesState.status === 'loading',
+          onlyDirty,
+          hasRepos: changeRepos.length > 0,
+          onToggleOnlyDirty: toggleOnlyDirty,
           onRefresh: refresh,
         })
 
@@ -1473,10 +1570,13 @@ window.__ModuleLoader__.load({
           changeRepos,
           changeGroups,
           changeTotals,
-          collapsedChangeRepos,
+          repoExpandOverrides,
+          onlyDirty,
+          skippedExpanded,
           colors,
           changeRepoFiles,
           onToggleChangeRepo: toggleChangeRepo,
+          onToggleSkippedDetail: toggleSkippedDetail,
           onOpenWorktreeDiff: openChangeDiffSafe,
         })
       }

@@ -178,12 +178,12 @@ const worktreePayload = {
   totalFiles: 1,
   truncated: false,
   reposTruncated: false,
-  reposSkipped: 0,
+  reposSkipped: 1,
   repos: [{
     name: 'alpha-repo',
     path: '/ws/alpha-repo',
     branch: 'feature/demo',
-    upstream: null,
+    upstream: { ahead: 1, behind: 0 },
     unborn: false,
     error: null,
     staged: [],
@@ -196,7 +196,7 @@ const worktreePayload = {
     name: 'beta-repo',
     path: '/ws/beta-repo',
     branch: 'master',
-    upstream: null,
+    upstream: { ahead: 1, behind: 1 },
     unborn: false,
     error: null,
     staged: [],
@@ -233,7 +233,36 @@ test('registers view and renders per-repository working-tree changes with click-
   assert.match(text, /beta-repo/)
   assert.match(text, /src\/main\.cpp/)
   assert.match(text, /1 个仓库有改动/)
-  assert.match(text, /没有未提交改动/)
+  assert.match(text, /无改动/)
+  assert.doesNotMatch(text, /没有未提交改动/)
+  assert.match(text, /已跳过 1 个目录/)
+
+  const repoCards = findAll(renderer.tree, (node) => typeof node.props?.['data-gm-wt-repo'] === 'string')
+  assert.deepEqual(repoCards.map((node) => node.props['data-gm-wt-repo']), ['beta-repo', 'alpha-repo'])
+
+  const aheadOnly = findAll(repoCards[1], (node) => typeof node.props?.className === 'string' && node.props.className.includes('gm-up-ahead'))
+  assert.equal(aheadOnly.length, 1)
+
+  const cleanHead = findAll(repoCards[1], (node) => node.props?.className === 'gm-wt-head')[0]
+  assert.ok(cleanHead)
+  assert.equal(cleanHead.props['aria-expanded'], false)
+  cleanHead.props.onClick()
+  await renderer.flush()
+  assert.match(textContent(renderer.tree), /没有未提交改动/)
+
+  const skippedBtn = findAll(renderer.tree, (node) => node.props?.['data-gm-action'] === 'skipped-detail')[0]
+  assert.ok(skippedBtn)
+  skippedBtn.props.onClick()
+  await renderer.flush()
+  assert.match(textContent(renderer.tree), /非有效 Git 仓库根/)
+
+  const onlyDirtyBtn = findAll(renderer.tree, (node) => node.props?.['data-gm-action'] === 'only-dirty')[0]
+  assert.ok(onlyDirtyBtn)
+  onlyDirtyBtn.props.onClick()
+  await renderer.flush()
+  const filteredCards = findAll(renderer.tree, (node) => typeof node.props?.['data-gm-wt-repo'] === 'string')
+  assert.deepEqual(filteredCards.map((node) => node.props['data-gm-wt-repo']), ['beta-repo'])
+
   const row = findAll(renderer.tree, (node) => node.props?.['data-gm-wt-file'] === 'src/main.cpp')[0]
   assert.ok(row, 'missing changed file row')
   row.props.onClick()
@@ -241,7 +270,10 @@ test('registers view and renders per-repository working-tree changes with click-
     kind: 'git-diff-diff',
     payload: { params: { repo: '/ws/beta-repo', scope: 'unstaged', file: 'src/main.cpp' } },
   }])
-  const refresh = findAll(renderer.tree, (node) => node.type === 'button' && node.props?.className === 'gm-tool')[0]
+  const refresh = findAll(
+    renderer.tree,
+    (node) => node.type === 'button' && node.props?.className === 'gm-tool' && node.props?.['data-gm-action'] !== 'only-dirty',
+  )[0]
   assert.ok(refresh)
   refresh.props.onClick()
   await renderer.flush()
