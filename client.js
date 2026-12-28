@@ -170,6 +170,7 @@ window.__ModuleLoader__.load({
       'mode.changesHint': '查看各仓库未提交的工作区改动',
       'changes.filterPlaceholder': '筛选文件路径 / 仓库名',
       'changes.empty': '所有仓库都没有未提交改动。',
+      'changes.cleanRepo': '没有未提交改动。',
       'changes.cleanCount': '{count} 个仓库无改动',
       'changes.staged': '暂存',
       'changes.unstaged': '未暂存',
@@ -331,6 +332,7 @@ window.__ModuleLoader__.load({
       'mode.changesHint': 'Inspect uncommitted working-tree changes per repository',
       'changes.filterPlaceholder': 'Filter file path or repository',
       'changes.empty': 'No repository has uncommitted changes.',
+      'changes.cleanRepo': 'No uncommitted changes.',
       'changes.cleanCount': '{count} clean repositories',
       'changes.staged': 'Staged',
       'changes.unstaged': 'Unstaged',
@@ -1124,6 +1126,9 @@ window.__ModuleLoader__.load({
                     files.map((file) => renderChangeRow(repo, scope, file)),
                   )
                 }),
+            !collapsed && !group.repoError && changeRepoFiles(repo) === 0
+              ? h('div', { className: 'gm-wt-note' }, t('changes.cleanRepo'))
+              : null,
             !collapsed && !group.repoError && repo.filesTruncated === true
               ? h('div', { className: 'gm-wt-note' }, t('changes.repoTruncated'))
               : null,
@@ -1143,6 +1148,12 @@ window.__ModuleLoader__.load({
           }),
         ),
       ]
+
+      if (changeTotals.clean > 0) {
+        changesSummaryParts.push(
+          h('span', { className: 'gm-summary-part', key: 'clean' }, text(t, 'changes.cleanCount', { count: changeTotals.clean })),
+        )
+      }
 
       const changesWarnings = []
       if (changesData?.reposTruncated === true) {
@@ -1401,14 +1412,11 @@ window.__ModuleLoader__.load({
               unstaged: Array.isArray(repo.unstaged) ? repo.unstaged : [],
               untracked: Array.isArray(repo.untracked) ? repo.untracked : [],
             }
-            const visibleFiles =
-              lists.conflicted.length + lists.staged.length + lists.unstaged.length + lists.untracked.length
             const group = { repo, repoError, ...lists }
             if (repoError) {
               errors.push(group)
               continue
             }
-            if (visibleFiles === 0) continue
             active.push(group)
           }
           return [...errors, ...active]

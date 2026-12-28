@@ -758,16 +758,15 @@ async function collectWorktree(request) {
     (repo) => readWorktreeRepo(repo, request.root, request.signal, request.ctx, discovered.nameByRepo.get(repo)),
     request.signal,
   )
-  const changed = details
-    .filter(
-      (detail) =>
-        detail.error !== null
-        || detail.staged.length > 0
-        || detail.unstaged.length > 0
-        || detail.untracked.length > 0
-        || detail.conflicted.length > 0,
-    )
-    .sort((left, right) => left.name.localeCompare(right.name))
+  const sorted = [...details].sort((left, right) => left.name.localeCompare(right.name))
+  const changed = sorted.filter(
+    (detail) =>
+      detail.error !== null
+      || detail.staged.length > 0
+      || detail.unstaged.length > 0
+      || detail.untracked.length > 0
+      || detail.conflicted.length > 0,
+  )
   let totalFiles = 0
   for (const detail of changed) {
     totalFiles += detail.staged.length + detail.unstaged.length + detail.untracked.length + detail.conflicted.length
@@ -776,7 +775,7 @@ async function collectWorktree(request) {
   const repos = []
   let bytes = 0
   let truncated = false
-  for (const detail of changed) {
+  for (const detail of sorted) {
     const size = Buffer.byteLength(JSON.stringify(detail))
     if (bytes + size > byteBudget) {
       truncated = true

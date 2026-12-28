@@ -180,6 +180,19 @@ const worktreePayload = {
   reposTruncated: false,
   reposSkipped: 0,
   repos: [{
+    name: 'alpha-repo',
+    path: '/ws/alpha-repo',
+    branch: 'feature/demo',
+    upstream: null,
+    unborn: false,
+    error: null,
+    staged: [],
+    unstaged: [],
+    untracked: [],
+    conflicted: [],
+    totals: { insertions: 0, deletions: 0 },
+    filesTruncated: false,
+  }, {
     name: 'beta-repo',
     path: '/ws/beta-repo',
     branch: 'master',
@@ -220,6 +233,7 @@ test('registers view and renders per-repository working-tree changes with click-
   assert.match(text, /beta-repo/)
   assert.match(text, /src\/main\.cpp/)
   assert.match(text, /1 个仓库有改动/)
+  assert.match(text, /没有未提交改动/)
   const row = findAll(renderer.tree, (node) => node.props?.['data-gm-wt-file'] === 'src/main.cpp')[0]
   assert.ok(row, 'missing changed file row')
   row.props.onClick()
