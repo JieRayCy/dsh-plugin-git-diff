@@ -30,7 +30,7 @@ dsh plugin --profile web add github:newCman1/dsh-plugin-git-diff
 dsh plugin --profile web add /path/to/dsh-plugin-git-diff
 ```
 
-安装后刷新页面，会话页签会出现「Git 改动」。
+安装后刷新页面，会话页签会出现 `Git Diff`。
 
 ## 开发
 

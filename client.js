@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
 
     /** 中文文案。 */
     const zh = {
-      'view.label': 'Git 改动',
+      'view.label': 'Git Diff',
       'action.dismiss': '关闭',
       title: '多仓库 Git 工作区改动',
       'action.refresh': '刷新',
@@ -196,7 +196,7 @@ window.__ModuleLoader__.load({
 
     /** 英文文案。 */
     const en = {
-      'view.label': 'Git Changes',
+      'view.label': 'Git Diff',
       'action.dismiss': 'Dismiss',
       title: 'Working-tree changes across Git repositories',
       'action.refresh': 'Refresh',
