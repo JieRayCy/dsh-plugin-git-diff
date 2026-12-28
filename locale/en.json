@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Git changes",
-    "description": "Read-only view of uncommitted changes across every Git repository in a workspace, grouped by repository with per-file diffs."
+    "title": "dsh-plugin-git-diff",
+    "description": "Read-only viewer for uncommitted changes across every Git repository in a DSH workspace."
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Git 改动",
-    "description": "只读查看工作区内各 Git 仓库的未提交改动，按仓库分组并点击查看差异。"
+    "title": "dsh-plugin-git-diff",
+    "description": "Read-only viewer for uncommitted changes across every Git repository in a DSH workspace."
   }
 }
