@@ -18,8 +18,16 @@ Fork 自 [drypeek/dsh-git-multirepo](https://github.com/drypeek/dsh-git-multirep
 
 ## 安装
 
+从 GitHub 安装：
+
 ```sh
-dsh plugin --profile web add link:/path/to/dsh-plugin-git-diff
+dsh plugin --profile web add github:newCman1/dsh-plugin-git-diff
+```
+
+或从本地目录安装：
+
+```sh
+dsh plugin --profile web add /path/to/dsh-plugin-git-diff
 ```
 
 安装后刷新页面，会话页签会出现「Git 改动」。

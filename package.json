@@ -14,7 +14,15 @@
     "multi-repo",
     "working-tree"
   ],
-  "author": "Forked from dsh-git-multirepo by drypeek",
+  "author": "newCman1 (fork of dsh-git-multirepo by drypeek)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/newCman1/dsh-plugin-git-diff.git"
+  },
+  "homepage": "https://github.com/newCman1/dsh-plugin-git-diff#readme",
+  "bugs": {
+    "url": "https://github.com/newCman1/dsh-plugin-git-diff/issues"
+  },
   "engines": {
     "node": ">=20",
     "dsh": ">=0.3.0-rc.1 <0.5.0-0"
