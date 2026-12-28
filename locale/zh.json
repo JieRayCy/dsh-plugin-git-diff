@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "多仓库 Git 日志",
-    "description": "把 DSH 工作区里多个 Git 仓库的提交和未提交改动放在一起看。"
+    "title": "Git 改动",
+    "description": "只读查看工作区内各 Git 仓库的未提交改动，按仓库分组并点击查看差异。"
   }
 }

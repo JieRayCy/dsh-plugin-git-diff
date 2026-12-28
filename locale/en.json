@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Multi-repo Git log",
-    "description": "See commits and uncommitted changes from every Git repository in a DSH workspace, together in one view."
+    "title": "Git changes",
+    "description": "Read-only view of uncommitted changes across every Git repository in a workspace, grouped by repository with per-file diffs."
   }
 }
