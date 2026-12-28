@@ -3,7 +3,7 @@ import path from 'node:path'
 import { MAX_ROOTS, SCAN_CONCURRENCY } from './constants.js'
 import { jsonResponse } from './response.js'
 
-/** 解析真实路径；无法解析时返回 null。 */
+/** Resolve the canonical realpath, or return null if resolution fails. */
 export function canonicalPath(value) {
   try {
     return realpathSync.native(value)
@@ -16,13 +16,13 @@ export function canonicalPath(value) {
   }
 }
 
-/** 判断规范化路径 resolved 是否位于规范化目录 base 之内（含相等）。 */
+/** Return true if canonical path `resolved` is equal to or inside canonical `base`. */
 export function isPathInside(base, resolved) {
   const relative = path.relative(base, resolved)
   return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative))
 }
 
-/** 判断路径是否严格位于目录内部（不包含目录自身）。 */
+/** Return true if `target` is strictly inside `base` (not equal to `base`). */
 export function isInsideDirectory(base, target) {
   const relative = path.relative(base, target)
   return (
@@ -33,7 +33,7 @@ export function isInsideDirectory(base, target) {
   )
 }
 
-/** 读取单个已注册工作区关联的所有本地目录（规范化后的真实路径）。 */
+/** Collect all canonical local directories associated with a registered workspace. */
 export function workspaceDirectories(ctx, workspace) {
   const dirs = []
   const seen = new Set()
@@ -58,14 +58,14 @@ export function workspaceDirectories(ctx, workspace) {
         add(environments.mainDirectory(envId))
       }
     } catch {
-      // 跳过异常环境记录，回退到兼容字段。
+      // Ignore malformed environment entries and fall back to legacy workspace fields.
     }
   }
   if (typeof workspace?.path === 'string' && workspace.path !== '') add(workspace.path)
   return dirs
 }
 
-/** 判断目标路径是否位于某个已注册工作区之内。 */
+/** Return true if `target` resolves inside any registered workspace directory. */
 export function isInsideWorkspace(ctx, target) {
   let workspaces
   try {
@@ -84,7 +84,7 @@ export function isInsideWorkspace(ctx, target) {
   return false
 }
 
-/** 校验并规范化工作区根目录，返回解析过符号链接的真实路径。 */
+/** Validate and canonicalize an absolute workspace root directory. */
 export function resolveWorkspaceRoot(value) {
   if (typeof value !== 'string' || value.trim() === '') return null
   if (!path.isAbsolute(value)) return null
@@ -97,7 +97,7 @@ export function resolveWorkspaceRoot(value) {
   }
 }
 
-/** 校验 git 元数据与对象目录都归属于已注册的工作区。 */
+/** Verify that git metadata and object directories belong to registered workspaces. */
 export function repositoryStorage(repo, ctx) {
   if (!ctx || !isInsideWorkspace(ctx, repo)) return null
   const readPointer = (file) => {
@@ -127,7 +127,7 @@ export function repositoryStorage(repo, ctx) {
   }
 }
 
-/** 解析并校验请求中的一个或多个 root 查询参数（支持 DSH 0.4.0 多目录工作区）。 */
+/** Parse and validate one or more `root` query parameters (DSH 0.4.0 multi-directory support). */
 export function resolveRequestRoots(url, ctx) {
   const requested = url.searchParams.getAll('root')
   if (requested.length === 0) return { error: jsonResponse(400, { error: 'invalid-root', root: '' }) }
@@ -145,7 +145,7 @@ export function resolveRequestRoots(url, ctx) {
   return { root: roots[0], roots }
 }
 
-/** 按固定并发度异步映射列表。 */
+/** Map items asynchronously with bounded concurrency. */
 export async function boundedMap(items, action, signal) {
   const results = new Array(items.length)
   let cursor = 0

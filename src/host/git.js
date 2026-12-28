@@ -5,7 +5,7 @@ import path from 'node:path'
 import { MAX_BUFFER, READ_CONFIG_OVERRIDES, READ_ENV_KEYS, UNSAFE_CONFIG_KEY } from './constants.js'
 import { boundedMap, canonicalPath, repositoryStorage } from './workspace.js'
 
-/** 只读命令的环境变量：白名单 + 固定的 git 变量；不继承凭据类变量，也不允许联网。 */
+/** Build an isolated environment for read-only git commands (no credentials, no network). */
 function readEnv() {
   const env = {}
   for (const key of READ_ENV_KEYS) {
@@ -21,7 +21,7 @@ function readEnv() {
   return env
 }
 
-/** 从绝对 PATH 项解析一次 git 可执行文件。 */
+/** Resolve the git executable once from absolute PATH entries. */
 let gitExecutable
 function resolveGitExecutable() {
   if (gitExecutable !== undefined) return gitExecutable
@@ -46,9 +46,9 @@ function resolveGitExecutable() {
 }
 
 /**
- * 执行一条 git 命令，失败不抛出。
- * @param {string[]} args 参数数组，不经过 shell。
- * @param {string} cwd 仓库目录。
+ * Execute a git command without throwing on non-zero exits.
+ * @param {string[]} args Argument array passed directly without a shell.
+ * @param {string} cwd Repository working directory.
  * @param {{ timeout?: number, signal?: AbortSignal, config?: string[][], maxBuffer?: number }} [options]
  */
 function runGit(args, cwd, options = {}) {
@@ -85,7 +85,7 @@ function runGit(args, cwd, options = {}) {
 }
 
 let gitSupport
-/** 检测当前环境的 Git 版本是否满足最小安全要求。 */
+/** Check whether the installed Git version meets the minimum supported version. */
 export function supportsGit() {
   if (gitSupport !== undefined) return gitSupport
   const probe = runGit(['--version'], tmpdir()).then((result) => {
@@ -98,7 +98,7 @@ export function supportsGit() {
   return probe
 }
 
-/** 在工作区边界约束下安全执行只读 git 命令。 */
+/** Safely run a read-only git command within workspace storage boundaries. */
 export async function git(args, cwd, options = {}) {
   if (!(await supportsGit())) return { ok: false, code: 'unsupported-git-version', message: 'Git 2.36 or newer is required' }
   const storage = repositoryStorage(cwd, options.ctx)
@@ -110,8 +110,8 @@ export async function git(args, cwd, options = {}) {
 }
 
 /**
- * 中和仓库自带（local/worktree）的 filter/diff 执行面；
- * system/global 配置属于用户自己的受信配置（例如 git-lfs），予以保留。
+ * Neutralize local/worktree filter and diff drivers in repository config;
+ * trusted system/global configuration (such as git-lfs) is preserved.
  */
 export async function readOnlyConfigNeutralisers(repo, signal, ctx) {
   const result = await git(['config', '--list', '--null', '--show-scope', '--name-only', '--includes'], repo, {
@@ -131,7 +131,7 @@ export async function readOnlyConfigNeutralisers(repo, signal, ctx) {
   return { ok: true, config }
 }
 
-/** 判断目录自身是否就是一个有效仓库的根（含链接工作树）。 */
+/** Return true if `repo` itself is the top-level root of a valid git repository/worktree. */
 export async function isGitRepoRoot(repo, ctx, signal) {
   const expected = canonicalPath(repo)
   if (expected === null) return false
@@ -141,7 +141,7 @@ export async function isGitRepoRoot(repo, ctx, signal) {
   return actual !== null && actual === expected
 }
 
-/** 过滤掉看似仓库、实际会回退到父仓库的目录，并保留被跳过项供界面提示。 */
+/** Filter out directories that resolve to an ancestor repository and track skipped entries. */
 export async function filterRepoRoots(repos, ctx, signal) {
   const checked = await boundedMap(repos, async (repo) => ({ repo, root: await isGitRepoRoot(repo, ctx, signal) }), signal)
   return {

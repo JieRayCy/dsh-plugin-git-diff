@@ -1,9 +1,9 @@
 import { PALETTE, TAB_PARAMS_KEY, TAB_PARAMS_LIMIT } from './constants.js'
 
-/** 工作区改动缓存：重挂载时先用旧数据渲染。 */
+/** In-memory worktree snapshot cache used to avoid blank flashes on remount. */
 export const changesCache = new Map()
 
-/** 写入有上限的缓存，超出时淘汰最旧的条目。 */
+/** Insert an entry into a bounded LRU-like Map, evicting the oldest entries. */
 export function remember(cache, key, value, limit) {
   cache.delete(key)
   cache.set(key, value)
@@ -14,7 +14,7 @@ export function remember(cache, key, value, limit) {
   }
 }
 
-/** 按仓库路径稳定分配配色。 */
+/** Deterministically pick a palette index from a repository path or name. */
 export function paletteIndex(value) {
   let hash = 0
   for (let index = 0; index < value.length; index += 1) {
@@ -23,7 +23,7 @@ export function paletteIndex(value) {
   return hash % PALETTE.length
 }
 
-/** 记住一个差异页签的定位参数，供同源页面重载后恢复。 */
+/** Persist diff tab parameters to localStorage for reload recovery. */
 export function rememberTabParams(contentId, params) {
   if (contentId === '' || typeof localStorage === 'undefined') return
   try {
@@ -38,11 +38,11 @@ export function rememberTabParams(contentId, params) {
     }
     localStorage.setItem(TAB_PARAMS_KEY, JSON.stringify(map))
   } catch {
-    // 隐私模式或存储配额不足时放弃持久化。
+    // Ignore persistence errors in private browsing or when storage quota is exceeded.
   }
 }
 
-/** 读取一个差异页签记住的定位参数。 */
+/** Recall persisted diff tab parameters by contentId. */
 export function recallTabParams(contentId) {
   if (contentId === '' || typeof localStorage === 'undefined') return undefined
   try {
@@ -65,7 +65,7 @@ export function tabParams(tab) {
   return recallTabParams(contentId) ?? {}
 }
 
-/** 解析 hunk 头里的新旧起始行号与行数。 */
+/** Parse starting line numbers and line counts from a unified diff hunk header. */
 export function hunkInfo(header) {
   const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(header)
   if (match === null) return { oldLine: 1, oldCount: 0, newLine: 1, newCount: 0 }
@@ -77,13 +77,13 @@ export function hunkInfo(header) {
   }
 }
 
-/** 汇总一个仓库四类改动的文件数。 */
+/** Count total changed files across all four status buckets for a repository. */
 export function changeRepoFiles(repo) {
   const count = (list) => (Array.isArray(list) ? list.length : 0)
   return count(repo.conflicted) + count(repo.staged) + count(repo.unstaged) + count(repo.untracked)
 }
 
-/** 从 DSH 0.4.0 workspaces.environments 快照中查找指定环境的资源列表。 */
+/** Read directory resources for a given environmentId from DSH 0.4.0 workspaces.environments. */
 export function readEnvironmentResources(getWorkspaces, environmentId) {
   if (typeof environmentId !== 'string' || environmentId === '') return null
   const environments = getWorkspaces?.()?.environments
@@ -94,7 +94,7 @@ export function readEnvironmentResources(getWorkspaces, environmentId) {
   return Array.isArray(match?.resources) ? match.resources : null
 }
 
-/** 把当前工作区的一个或多个根目录追加为 URL 查询参数。 */
+/** Append one or more workspace root paths as `root` URL query parameters. */
 export function appendRootParams(params, roots) {
   for (const root of roots) params.append('root', root)
   return params

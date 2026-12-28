@@ -3,11 +3,11 @@ import { DiffTitle, createDiffView, diffDefinition } from './diff-view.js'
 import { en, zh } from './i18n.js'
 import { createView } from './worktree-view.js'
 
-/** Client 半：注册字典、差异页签与顶部 Conversation 视图。 */
+/** Client entry: register locales, right-sidebar diff tab, and conversation view. */
 export function apply(ctx) {
   const t = ctx.locale.bind(NS)
 
-  /** 注册一个客户端能力；单个注册失败只记录错误，不拖垮宿主。 */
+  /** Register a single client capability while isolating host errors. */
   const register = (label, start) => {
     try {
       ctx.effect(() => {
@@ -25,7 +25,7 @@ export function apply(ctx) {
 
   register('git-diff: dictionaries', () => ctx.locale.register(NS, { zh, en }))
 
-  /** 在右侧栏打开一个工作区改动文件的差异页签。 */
+  /** Open a working-tree file diff tab in the right sidebar. */
   const openWorktreeDiff = (repo, scope, file) => {
     ctx.sidebarRight.openTab(DIFF_KIND, { params: { repo, scope, file } })
   }
@@ -45,7 +45,7 @@ export function apply(ctx) {
     ),
   )
 
-  /** 读取可选的 DSH 0.4.0 workspaces 服务，用于解析多目录工作区的环境目录列表。 */
+  /** Read the optional DSH 0.4.0 workspaces service for multi-directory environment resolution. */
   const getWorkspaces = () => (typeof ctx.get === 'function' ? ctx.get('workspaces', false) : ctx.workspaces)
 
   register('git-diff: view', () =>

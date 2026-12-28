@@ -1,30 +1,31 @@
-/** 工作区未提交改动列表路由。 */
+/** HTTP route for listing uncommitted working-tree changes across repositories. */
 export const ROUTE_WORKTREE = '/api/git-diff/worktree'
-/** 未提交单个文件的差异路由。 */
+/** HTTP route for reading a single file's working-tree diff. */
 export const ROUTE_DIFF = '/api/git-diff/diff'
 
-/** git 输出字段分隔符；NUL 不会出现在路径中，无法用内容伪造字段。 */
+/** NUL field separator for git output; NUL cannot appear in paths. */
 export const FIELD_SEP = '\u0000'
-/** 单条 git 命令的最大输出缓冲。 */
+/** Maximum stdout buffer per git command. */
 export const MAX_BUFFER = 2 * 1024 * 1024
-/** 单次扫描最多访问的目录条目数。 */
+/** Maximum directory entries visited per workspace scan. */
 export const MAX_ENTRIES = 50000
-/** 单次扫描最多发现的仓库数。 */
+/** Maximum repositories discovered per workspace scan. */
 export const MAX_REPOS = 100
-/** 单次扫描最多访问的目录数。 */
+/** Maximum directories visited per workspace scan. */
 export const MAX_DIRS = 20000
-/** 单次请求最多扫描的工作区目录数（对应 DSH 0.4.0 多目录工作区）。 */
+/** Maximum workspace roots per request (DSH 0.4.0 multi-directory workspaces). */
 export const MAX_ROOTS = 32
 export const REQUEST_TIMEOUT_MS = 120000
-/** 同时处理的读取请求上限。 */
+/** Maximum concurrent read requests handled by the plugin. */
 export const MAX_CONCURRENT_REQUESTS = 4
-/** 扫描仓库的并发数，避免同时拉起大量 git 进程。 */
+/** Concurrency limit when scanning repositories to avoid spawning too many git processes. */
 export const SCAN_CONCURRENCY = 6
-/** 扫描时跳过的目录名（构建产物与依赖目录）。 */
+/** Directory names skipped during repository discovery (build outputs and dependencies). */
 export const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'dist', 'target', '.vs', '.svn', '.idea'])
 /**
- * 读取类 git 命令的安全覆盖项：压住仓库本地 config 中可能执行外部程序的键。
- * filter/diff driver 的键名因仓库而异，由 readOnlyConfigNeutralisers() 另外枚举。
+ * Safe config overrides for read-only git commands: disables local hooks/drivers
+ * that could execute external commands. Repo-specific filter/diff drivers are
+ * additionally neutralized by readOnlyConfigNeutralisers().
  */
 export const READ_CONFIG_OVERRIDES = [
   '-c', 'color.ui=false',
@@ -40,21 +41,21 @@ export const READ_CONFIG_OVERRIDES = [
   '-c', 'credential.helper=',
   '-c', 'core.hooksPath=' + (process.platform === 'win32' ? 'NUL' : '/dev/null'),
 ]
-/** 仓库本地 filter/diff 执行键的匹配模式。 */
+/** Pattern matching local/worktree filter or diff driver execution keys. */
 export const UNSAFE_CONFIG_KEY = /^(filter\..*\.(clean|smudge|process|required)|diff\..*\.(command|textconv)|diff\.external)$/
-/** 未跟踪文件预览的最大读取字节数。 */
+/** Maximum file size in bytes when synthesizing a preview for untracked files. */
 export const UNTRACKED_READ_LIMIT = 512 * 1024
-/** 单个文件差异的最大行数与单行最大字符数。 */
+/** Maximum diff lines and characters per line returned for a single file. */
 export const PATCH_LINE_LIMIT = 5000
 export const PATCH_LINE_CHARS = 2000
-/** 工作区改动列表缓存参数。 */
+/** Worktree response cache settings. */
 export const WORKTREE_CACHE_TTL = 2000
 export const WORKTREE_CACHE_LIMIT = 8
 export const WORKTREE_CACHE_BYTE_LIMIT = 8 * 1024 * 1024
-/** 每个仓库最多返回的改动条目数（跨四组合计）。 */
+/** Maximum change entries returned per repository across all four groups. */
 export const MAX_CHANGE_ENTRIES = 2000
 
-/** 读取类命令继承的环境变量白名单，避免把宿主进程里的凭据交给 git 子进程。 */
+/** Environment variable whitelist passed to git subprocesses (excludes credentials). */
 export const READ_ENV_KEYS = [
   'PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
   'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA',

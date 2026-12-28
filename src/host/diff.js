@@ -7,7 +7,8 @@ import { jsonResponse, readFailure } from './response.js'
 import { canonicalPath, isInsideDirectory, isInsideWorkspace, resolveWorkspaceRoot } from './workspace.js'
 
 /**
- * 为未跟踪文件本地合成 diff（只接受 Git 确认的未跟踪文件，拒绝 .git 与符号链接逃逸）。
+ * Synthesize a local diff preview for an untracked file confirmed by git,
+ * rejecting `.git` segments and symlinks escaping the repository.
  */
 async function readUntrackedPreview(repo, file, options) {
   if (hasGitDirSegment(file)) return jsonResponse(404, { error: 'patch-not-found', file })
@@ -85,7 +86,7 @@ async function readUntrackedPreview(repo, file, options) {
   })
 }
 
-/** 处理单文件工作区差异请求。 */
+/** Handle HTTP requests for a single file's working-tree diff. */
 export async function handleDiff(request, ctx) {
   const url = new URL(request.url)
   const requested = url.searchParams.get('repo')

@@ -11,7 +11,7 @@ import {
   remember,
 } from './utils.js'
 
-/** 视图顶部工具条：标题、过滤与刷新。 */
+/** Top toolbar with view title, changed-only filter toggle, and refresh action. */
 function renderToolbar({ t, loading, onlyDirty, hasRepos, onToggleOnlyDirty, onRefresh }) {
   return h(
     'div',
@@ -49,7 +49,7 @@ function renderToolbar({ t, loading, onlyDirty, hasRepos, onToggleOnlyDirty, onR
   )
 }
 
-/** 渲染单条改动文件行。 */
+/** Render a single changed file row inside a repository scope group. */
 function renderChangeRow(t, repo, scope, file, onOpenWorktreeDiff) {
   const filePath = typeof file.path === 'string' ? file.path : ''
   const rawStatus = typeof file.status === 'string' && file.status !== '' ? file.status.charAt(0) : ''
@@ -102,7 +102,7 @@ function renderChangeRow(t, repo, scope, file, onOpenWorktreeDiff) {
   )
 }
 
-/** 绘制工作区改动视图：按仓库分组列出改动文件，点文件在右侧栏查看差异。 */
+/** Render the multi-repository working-tree changes view. */
 function renderWorktreeChanges({
   t,
   rootRef,
@@ -330,7 +330,7 @@ function renderWorktreeChanges({
   )
 }
 
-/** 构造视图组件；t 以闭包传入。 */
+/** Create the main Git Diff conversation view component. */
 export function createView(t, openWorktreeDiff, getWorkspaces) {
   return function GitDiffView({ sessionId, useSessions, useWorkspaces }) {
     const cwd = useSessions((sessions) => sessions.byId[sessionId]?.cwd)
@@ -399,7 +399,7 @@ export function createView(t, openWorktreeDiff, getWorkspaces) {
     const rootRef = useRef(null)
     const listRef = useRef(null)
 
-    /** 打开工作区差异页签；失败时把原因显示在视图里而不是抛出。 */
+    /** Open a working-tree diff tab in the right sidebar, surfacing errors inline. */
     const openChangeDiffSafe = useCallback(
       (repo, scope, file) => {
         try {
@@ -418,7 +418,7 @@ export function createView(t, openWorktreeDiff, getWorkspaces) {
       [],
     )
 
-    // 视图实例可能在会话工作目录切换时复用：取消旧请求并清空旧工作区状态。
+    // Cancel pending requests and reset workspace-scoped UI state when switching workspaces.
     useEffect(() => {
       changesAbortRef.current?.abort()
       changesAbortRef.current = null
@@ -429,7 +429,7 @@ export function createView(t, openWorktreeDiff, getWorkspaces) {
       setChangesState({ status: 'idle', data: null, failure: null, key: '' })
     }, [workspaceKey])
 
-    // 读取工作区改动：切换工作区或刷新时 abort 旧请求，并先用缓存渲染。
+    // Fetch working-tree changes on workspace change or refresh, rendering cached data immediately.
     useEffect(() => {
       if (workspaceRoots.length === 0) {
         changesAbortRef.current?.abort()
@@ -484,7 +484,7 @@ export function createView(t, openWorktreeDiff, getWorkspaces) {
       return map
     }, [changesData])
 
-    /** 汇总改动文件数与增删行数，供摘要栏使用。 */
+    /** Aggregate changed files, repositories, and line insertions/deletions for the summary bar. */
     const changeTotals = useMemo(() => {
       let insertions = 0
       let deletions = 0
@@ -509,7 +509,7 @@ export function createView(t, openWorktreeDiff, getWorkspaces) {
       return { insertions, deletions, files, dirty, clean }
     }, [changesData])
 
-    /** 按仓库分组的改动：错误仓库最前，有改动的仓库置顶展开，无改动仓库默认折叠在后。 */
+    /** Group and order repositories: errors first, then dirty repos, then clean repos. */
     const changeGroups = useMemo(() => {
       const errors = []
       const dirty = []

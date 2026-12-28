@@ -4,13 +4,13 @@ import path from 'node:path'
 import { MAX_DIRS, MAX_ENTRIES, MAX_REPOS, SKIP_DIRS } from './constants.js'
 import { canonicalPath } from './workspace.js'
 
-/** 仓库在工作区内的展示名：相对根目录的 POSIX 路径；仓库即根时用根目录名。 */
+/** Compute a repository's display name relative to its workspace root (POSIX separators). */
 export function repoDisplayName(root, repo) {
   const relative = path.relative(root, repo)
   return relative === '' ? path.basename(root) : relative.split(path.sep).join('/')
 }
 
-/** 收集工作区内所有 git 仓库，含根自身与嵌套仓库。 */
+/** Discover all git repositories inside `root` up to `maxDepth`. */
 export async function discoverRepos(root, maxDepth, signal) {
   const repos = []
   const seen = new Set()
@@ -57,7 +57,7 @@ export async function discoverRepos(root, maxDepth, signal) {
   return { repos, truncated }
 }
 
-/** 为多目录工作区的每个根目录分配唯一且可读的前缀标签。 */
+/** Assign unique human-readable prefix labels for each root in a multi-root workspace. */
 function buildRootLabels(roots) {
   const baseLabels = roots.map((root) => path.basename(root) || root)
   const counts = new Map()
@@ -81,7 +81,7 @@ function buildRootLabels(roots) {
   })
 }
 
-/** 在一个或多个工作区根目录下发现所有 git 仓库，去重并分配唯一展示名。 */
+/** Discover git repositories across one or more workspace roots, deduplicated with unique display names. */
 export async function discoverReposAcrossRoots(roots, maxDepth, signal) {
   if (roots.length === 1) {
     const discovered = await discoverRepos(roots[0], maxDepth, signal)

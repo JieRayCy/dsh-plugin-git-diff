@@ -3,7 +3,7 @@ import { failureMessage, text } from './i18n.js'
 import { DIFF_STYLE } from './styles.js'
 import { hunkInfo, rememberTabParams, tabParams } from './utils.js'
 
-/** 差异页签类型定义。 */
+/** Diff tab definition registered with `sidebarRightTabs`. */
 export function diffDefinition(t) {
   return {
     id: DIFF_ID,
@@ -14,7 +14,7 @@ export function diffDefinition(t) {
   }
 }
 
-/** 构造工作区改动文件的差异页签组件。 */
+/** Create the right-sidebar diff tab component. */
 export function createDiffView(t) {
   return function DiffView({ useTabInfo }) {
     const { tab } = useTabInfo()
@@ -160,7 +160,7 @@ export function createDiffView(t) {
   }
 }
 
-/** 差异页签的标题：文件名。 */
+/** Diff tab title showing the file's basename. */
 export function DiffTitle({ useTabInfo }) {
   const { tab } = useTabInfo()
   const params = tabParams(tab)

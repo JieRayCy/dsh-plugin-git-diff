@@ -1,4 +1,4 @@
-/** 插件样式，随视图渲染。 */
+/** Main working-tree view stylesheet injected with the component. */
 export const STYLE = `
 .gm-root{height:100%;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1;color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size-secondary,13px);line-height:1.5;box-sizing:border-box}
 .gm-toolbar{flex:none;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px 4px 20px;flex-wrap:wrap;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
@@ -245,7 +245,7 @@ export const STYLE = `
 @media (max-width:700px){.gm-branch{max-width:150px}.gm-refs{display:none}}
 `
 
-/** 差异页签样式。 */
+/** Right-sidebar diff tab stylesheet. */
 export const DIFF_STYLE = `
 .gd-root{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.5;box-sizing:border-box}
 .gd-head{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:.5px solid var(--dsw-alias-border-l3)}

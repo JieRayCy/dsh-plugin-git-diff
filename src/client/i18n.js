@@ -1,6 +1,6 @@
 import { ERROR_CODE_KEYS } from './constants.js'
 
-/** 中文文案。 */
+/** Chinese locale dictionary. */
 export const zh = {
   'view.label': 'Git Diff',
   'action.dismiss': '关闭',
@@ -168,7 +168,7 @@ export const zh = {
   'changes.diffEmpty': '该文件没有可显示的差异。',
 }
 
-/** 英文文案。 */
+/** English locale dictionary. */
 export const en = {
   'view.label': 'Git Diff',
   'action.dismiss': 'Dismiss',
@@ -337,10 +337,10 @@ export const en = {
 }
 
 /**
- * 渲染带占位符的文案。
- * @param {(key: string) => string} t 翻译函数。
- * @param {string} key 文案键。
- * @param {Record<string, string|number>} [values] 占位值。
+ * Interpolate placeholders in a localized template string.
+ * @param {(key: string) => string} t Translation lookup function.
+ * @param {string} key Locale key.
+ * @param {Record<string, string|number>} [values] Placeholder values.
  */
 export function text(t, key, values) {
   let value = t(key)
@@ -351,14 +351,14 @@ export function text(t, key, values) {
   return value
 }
 
-/** 把失败响应转换成可读文案：优先按服务端错误码本地化，否则回退到 HTTP 状态。 */
+/** Convert a failed HTTP response into a localized error message. */
 export async function failureMessage(response, t) {
   let code = ''
   try {
     const body = await response.clone().json()
     if (typeof body?.error === 'string') code = body.error
   } catch {
-    // 非 JSON 响应按 HTTP 状态兜底。
+    // Fall back to HTTP status when the response body is not JSON.
   }
   const key = ERROR_CODE_KEYS[code]
   if (key !== undefined) return t(key)

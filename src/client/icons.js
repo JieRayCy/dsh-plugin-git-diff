@@ -1,4 +1,4 @@
-/** 折叠箭头图标。 */
+/** Collapse/expand chevron icon. */
 export function CaretGlyph({ collapsed }) {
   return h(
     'svg',
@@ -14,7 +14,7 @@ export function CaretGlyph({ collapsed }) {
   )
 }
 
-/** 刷新图标。 */
+/** Refresh circular arrow icon. */
 export function RefreshGlyph() {
   return h(
     'svg',

@@ -1,4 +1,4 @@
-/** 构造 JSON 响应。 */
+/** Build a non-cacheable JSON response. */
 export function jsonResponse(status, value) {
   return new Response(JSON.stringify(value), {
     status,
@@ -6,7 +6,7 @@ export function jsonResponse(status, value) {
   })
 }
 
-/** 把 git 只读失败归类成统一 HTTP 错误响应。 */
+/** Map a read-only git failure into a standardized HTTP error response. */
 export function readFailure(result, fallback) {
   const error = result.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
     ? 'resource-limit'

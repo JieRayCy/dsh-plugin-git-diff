@@ -1,39 +1,39 @@
-/** 视图标识，即 conversation.view 的注册 id。 */
+/** View registration ID under `conversation.view`. */
 export const VIEW_ID = 'git-diff'
-/** 本插件文案命名空间。 */
+/** Locale namespace used by this plugin. */
 export const NS = 'gitDiff'
-/** 工作区未提交改动路由。 */
+/** Endpoint for listing working-tree changes. */
 export const WORKTREE_URL = '/api/git-diff/worktree'
-/** 工作区单文件差异路由。 */
+/** Endpoint for reading a single file diff. */
 export const DIFF_URL = '/api/git-diff/diff'
-/** 工作区 diff 支持的改动范围。 */
+/** Supported working-tree diff scopes. */
 export const WORKTREE_SCOPES = ['staged', 'unstaged', 'untracked']
-/** 改动范围到徽标文案键的映射。 */
+/** Mapping from change scope to locale badge key. */
 export const WORKTREE_SCOPE_KEYS = {
   staged: 'changes.staged',
   unstaged: 'changes.unstaged',
   untracked: 'changes.untracked',
 }
-/** 差异页签的实现标识。 */
+/** Diff tab registration ID. */
 export const DIFF_ID = 'git-diff-diff'
-/** 差异页签的 kind。 */
+/** Diff tab kind. */
 export const DIFF_KIND = 'git-diff-diff'
-/** 仓库配色，按仓库路径稳定分配。 */
+/** Repository indicator colors assigned deterministically by repo path. */
 export const PALETTE = [
   '#5b8ff9', '#5ad8a6', '#f6bd16', '#e8684a', '#6dc8ec', '#9270ca',
   '#ff9d4d', '#269a99', '#ff99c3', '#5d7092', '#bd8fe8', '#4e9b5f',
   '#c15c5c', '#3a9bd9', '#b8a04a', '#8f6bc4',
 ]
-/** 缓存条目上限。 */
+/** Maximum cached worktree snapshots across workspace switches. */
 export const CHANGES_CACHE_LIMIT = 4
-/** 差异页签参数持久化键。 */
+/** localStorage key for persisting diff tab parameters. */
 export const TAB_PARAMS_KEY = 'dsh-git-diff:tab-params:v1'
-/** 最多记住多少个差异页签的定位参数。 */
+/** Maximum number of diff tab parameter entries retained. */
 export const TAB_PARAMS_LIMIT = 100
-/** 单个差异页签最多渲染的 diff 行数（服务端上限 5000，这里再兜一层）。 */
+/** Maximum diff lines rendered in a single diff tab (server caps at 5000). */
 export const DIFF_RENDER_LIMIT = 3000
 
-/** 服务端错误码到文案键的映射。 */
+/** Mapping from server error codes to locale keys. */
 export const ERROR_CODE_KEYS = {
   'outside-workspace': 'error.outsideWorkspace',
   'invalid-root': 'error.invalidRoot',

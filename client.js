@@ -7,42 +7,42 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useMemo, useRef, useState } = React
 
     // --- constants.js ---
-    /** 视图标识，即 conversation.view 的注册 id。 */
+    /** View registration ID under `conversation.view`. */
     const VIEW_ID = 'git-diff'
-    /** 本插件文案命名空间。 */
+    /** Locale namespace used by this plugin. */
     const NS = 'gitDiff'
-    /** 工作区未提交改动路由。 */
+    /** Endpoint for listing working-tree changes. */
     const WORKTREE_URL = '/api/git-diff/worktree'
-    /** 工作区单文件差异路由。 */
+    /** Endpoint for reading a single file diff. */
     const DIFF_URL = '/api/git-diff/diff'
-    /** 工作区 diff 支持的改动范围。 */
+    /** Supported working-tree diff scopes. */
     const WORKTREE_SCOPES = ['staged', 'unstaged', 'untracked']
-    /** 改动范围到徽标文案键的映射。 */
+    /** Mapping from change scope to locale badge key. */
     const WORKTREE_SCOPE_KEYS = {
       staged: 'changes.staged',
       unstaged: 'changes.unstaged',
       untracked: 'changes.untracked',
     }
-    /** 差异页签的实现标识。 */
+    /** Diff tab registration ID. */
     const DIFF_ID = 'git-diff-diff'
-    /** 差异页签的 kind。 */
+    /** Diff tab kind. */
     const DIFF_KIND = 'git-diff-diff'
-    /** 仓库配色，按仓库路径稳定分配。 */
+    /** Repository indicator colors assigned deterministically by repo path. */
     const PALETTE = [
       '#5b8ff9', '#5ad8a6', '#f6bd16', '#e8684a', '#6dc8ec', '#9270ca',
       '#ff9d4d', '#269a99', '#ff99c3', '#5d7092', '#bd8fe8', '#4e9b5f',
       '#c15c5c', '#3a9bd9', '#b8a04a', '#8f6bc4',
     ]
-    /** 缓存条目上限。 */
+    /** Maximum cached worktree snapshots across workspace switches. */
     const CHANGES_CACHE_LIMIT = 4
-    /** 差异页签参数持久化键。 */
+    /** localStorage key for persisting diff tab parameters. */
     const TAB_PARAMS_KEY = 'dsh-git-diff:tab-params:v1'
-    /** 最多记住多少个差异页签的定位参数。 */
+    /** Maximum number of diff tab parameter entries retained. */
     const TAB_PARAMS_LIMIT = 100
-    /** 单个差异页签最多渲染的 diff 行数（服务端上限 5000，这里再兜一层）。 */
+    /** Maximum diff lines rendered in a single diff tab (server caps at 5000). */
     const DIFF_RENDER_LIMIT = 3000
 
-    /** 服务端错误码到文案键的映射。 */
+    /** Mapping from server error codes to locale keys. */
     const ERROR_CODE_KEYS = {
       'outside-workspace': 'error.outsideWorkspace',
       'invalid-root': 'error.invalidRoot',
@@ -61,7 +61,7 @@ window.__ModuleLoader__.load({
     }
 
     // --- i18n.js ---
-    /** 中文文案。 */
+    /** Chinese locale dictionary. */
     const zh = {
       'view.label': 'Git Diff',
       'action.dismiss': '关闭',
@@ -229,7 +229,7 @@ window.__ModuleLoader__.load({
       'changes.diffEmpty': '该文件没有可显示的差异。',
     }
 
-    /** 英文文案。 */
+    /** English locale dictionary. */
     const en = {
       'view.label': 'Git Diff',
       'action.dismiss': 'Dismiss',
@@ -398,10 +398,10 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 渲染带占位符的文案。
-     * @param {(key: string) => string} t 翻译函数。
-     * @param {string} key 文案键。
-     * @param {Record<string, string|number>} [values] 占位值。
+     * Interpolate placeholders in a localized template string.
+     * @param {(key: string) => string} t Translation lookup function.
+     * @param {string} key Locale key.
+     * @param {Record<string, string|number>} [values] Placeholder values.
      */
     function text(t, key, values) {
       let value = t(key)
@@ -412,14 +412,14 @@ window.__ModuleLoader__.load({
       return value
     }
 
-    /** 把失败响应转换成可读文案：优先按服务端错误码本地化，否则回退到 HTTP 状态。 */
+    /** Convert a failed HTTP response into a localized error message. */
     async function failureMessage(response, t) {
       let code = ''
       try {
         const body = await response.clone().json()
         if (typeof body?.error === 'string') code = body.error
       } catch {
-        // 非 JSON 响应按 HTTP 状态兜底。
+        // Fall back to HTTP status when the response body is not JSON.
       }
       const key = ERROR_CODE_KEYS[code]
       if (key !== undefined) return t(key)
@@ -427,7 +427,7 @@ window.__ModuleLoader__.load({
     }
 
     // --- styles.js ---
-    /** 插件样式，随视图渲染。 */
+    /** Main working-tree view stylesheet injected with the component. */
     const STYLE = `
     .gm-root{height:100%;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1;color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size-secondary,13px);line-height:1.5;box-sizing:border-box}
     .gm-toolbar{flex:none;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px 4px 20px;flex-wrap:wrap;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
@@ -674,7 +674,7 @@ window.__ModuleLoader__.load({
     @media (max-width:700px){.gm-branch{max-width:150px}.gm-refs{display:none}}
     `
 
-    /** 差异页签样式。 */
+    /** Right-sidebar diff tab stylesheet. */
     const DIFF_STYLE = `
     .gd-root{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.5;box-sizing:border-box}
     .gd-head{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:.5px solid var(--dsw-alias-border-l3)}
@@ -699,10 +699,10 @@ window.__ModuleLoader__.load({
     `
 
     // --- utils.js ---
-    /** 工作区改动缓存：重挂载时先用旧数据渲染。 */
+    /** In-memory worktree snapshot cache used to avoid blank flashes on remount. */
     const changesCache = new Map()
 
-    /** 写入有上限的缓存，超出时淘汰最旧的条目。 */
+    /** Insert an entry into a bounded LRU-like Map, evicting the oldest entries. */
     function remember(cache, key, value, limit) {
       cache.delete(key)
       cache.set(key, value)
@@ -713,7 +713,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 按仓库路径稳定分配配色。 */
+    /** Deterministically pick a palette index from a repository path or name. */
     function paletteIndex(value) {
       let hash = 0
       for (let index = 0; index < value.length; index += 1) {
@@ -722,7 +722,7 @@ window.__ModuleLoader__.load({
       return hash % PALETTE.length
     }
 
-    /** 记住一个差异页签的定位参数，供同源页面重载后恢复。 */
+    /** Persist diff tab parameters to localStorage for reload recovery. */
     function rememberTabParams(contentId, params) {
       if (contentId === '' || typeof localStorage === 'undefined') return
       try {
@@ -737,11 +737,11 @@ window.__ModuleLoader__.load({
         }
         localStorage.setItem(TAB_PARAMS_KEY, JSON.stringify(map))
       } catch {
-        // 隐私模式或存储配额不足时放弃持久化。
+        // Ignore persistence errors in private browsing or when storage quota is exceeded.
       }
     }
 
-    /** 读取一个差异页签记住的定位参数。 */
+    /** Recall persisted diff tab parameters by contentId. */
     function recallTabParams(contentId) {
       if (contentId === '' || typeof localStorage === 'undefined') return undefined
       try {
@@ -764,7 +764,7 @@ window.__ModuleLoader__.load({
       return recallTabParams(contentId) ?? {}
     }
 
-    /** 解析 hunk 头里的新旧起始行号与行数。 */
+    /** Parse starting line numbers and line counts from a unified diff hunk header. */
     function hunkInfo(header) {
       const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(header)
       if (match === null) return { oldLine: 1, oldCount: 0, newLine: 1, newCount: 0 }
@@ -776,13 +776,13 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 汇总一个仓库四类改动的文件数。 */
+    /** Count total changed files across all four status buckets for a repository. */
     function changeRepoFiles(repo) {
       const count = (list) => (Array.isArray(list) ? list.length : 0)
       return count(repo.conflicted) + count(repo.staged) + count(repo.unstaged) + count(repo.untracked)
     }
 
-    /** 从 DSH 0.4.0 workspaces.environments 快照中查找指定环境的资源列表。 */
+    /** Read directory resources for a given environmentId from DSH 0.4.0 workspaces.environments. */
     function readEnvironmentResources(getWorkspaces, environmentId) {
       if (typeof environmentId !== 'string' || environmentId === '') return null
       const environments = getWorkspaces?.()?.environments
@@ -793,14 +793,14 @@ window.__ModuleLoader__.load({
       return Array.isArray(match?.resources) ? match.resources : null
     }
 
-    /** 把当前工作区的一个或多个根目录追加为 URL 查询参数。 */
+    /** Append one or more workspace root paths as `root` URL query parameters. */
     function appendRootParams(params, roots) {
       for (const root of roots) params.append('root', root)
       return params
     }
 
     // --- icons.js ---
-    /** 折叠箭头图标。 */
+    /** Collapse/expand chevron icon. */
     function CaretGlyph({ collapsed }) {
       return h(
         'svg',
@@ -816,7 +816,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 刷新图标。 */
+    /** Refresh circular arrow icon. */
     function RefreshGlyph() {
       return h(
         'svg',
@@ -832,7 +832,7 @@ window.__ModuleLoader__.load({
     }
 
     // --- diff-view.js ---
-    /** 差异页签类型定义。 */
+    /** Diff tab definition registered with `sidebarRightTabs`. */
     function diffDefinition(t) {
       return {
         id: DIFF_ID,
@@ -843,7 +843,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 构造工作区改动文件的差异页签组件。 */
+    /** Create the right-sidebar diff tab component. */
     function createDiffView(t) {
       return function DiffView({ useTabInfo }) {
         const { tab } = useTabInfo()
@@ -989,7 +989,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 差异页签的标题：文件名。 */
+    /** Diff tab title showing the file's basename. */
     function DiffTitle({ useTabInfo }) {
       const { tab } = useTabInfo()
       const params = tabParams(tab)
@@ -999,7 +999,7 @@ window.__ModuleLoader__.load({
     }
 
     // --- worktree-view.js ---
-    /** 视图顶部工具条：标题、过滤与刷新。 */
+    /** Top toolbar with view title, changed-only filter toggle, and refresh action. */
     function renderToolbar({ t, loading, onlyDirty, hasRepos, onToggleOnlyDirty, onRefresh }) {
       return h(
         'div',
@@ -1037,7 +1037,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 渲染单条改动文件行。 */
+    /** Render a single changed file row inside a repository scope group. */
     function renderChangeRow(t, repo, scope, file, onOpenWorktreeDiff) {
       const filePath = typeof file.path === 'string' ? file.path : ''
       const rawStatus = typeof file.status === 'string' && file.status !== '' ? file.status.charAt(0) : ''
@@ -1090,7 +1090,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 绘制工作区改动视图：按仓库分组列出改动文件，点文件在右侧栏查看差异。 */
+    /** Render the multi-repository working-tree changes view. */
     function renderWorktreeChanges({
       t,
       rootRef,
@@ -1318,7 +1318,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 构造视图组件；t 以闭包传入。 */
+    /** Create the main Git Diff conversation view component. */
     function createView(t, openWorktreeDiff, getWorkspaces) {
       return function GitDiffView({ sessionId, useSessions, useWorkspaces }) {
         const cwd = useSessions((sessions) => sessions.byId[sessionId]?.cwd)
@@ -1387,7 +1387,7 @@ window.__ModuleLoader__.load({
         const rootRef = useRef(null)
         const listRef = useRef(null)
 
-        /** 打开工作区差异页签；失败时把原因显示在视图里而不是抛出。 */
+        /** Open a working-tree diff tab in the right sidebar, surfacing errors inline. */
         const openChangeDiffSafe = useCallback(
           (repo, scope, file) => {
             try {
@@ -1406,7 +1406,7 @@ window.__ModuleLoader__.load({
           [],
         )
 
-        // 视图实例可能在会话工作目录切换时复用：取消旧请求并清空旧工作区状态。
+        // Cancel pending requests and reset workspace-scoped UI state when switching workspaces.
         useEffect(() => {
           changesAbortRef.current?.abort()
           changesAbortRef.current = null
@@ -1417,7 +1417,7 @@ window.__ModuleLoader__.load({
           setChangesState({ status: 'idle', data: null, failure: null, key: '' })
         }, [workspaceKey])
 
-        // 读取工作区改动：切换工作区或刷新时 abort 旧请求，并先用缓存渲染。
+        // Fetch working-tree changes on workspace change or refresh, rendering cached data immediately.
         useEffect(() => {
           if (workspaceRoots.length === 0) {
             changesAbortRef.current?.abort()
@@ -1472,7 +1472,7 @@ window.__ModuleLoader__.load({
           return map
         }, [changesData])
 
-        /** 汇总改动文件数与增删行数，供摘要栏使用。 */
+        /** Aggregate changed files, repositories, and line insertions/deletions for the summary bar. */
         const changeTotals = useMemo(() => {
           let insertions = 0
           let deletions = 0
@@ -1497,7 +1497,7 @@ window.__ModuleLoader__.load({
           return { insertions, deletions, files, dirty, clean }
         }, [changesData])
 
-        /** 按仓库分组的改动：错误仓库最前，有改动的仓库置顶展开，无改动仓库默认折叠在后。 */
+        /** Group and order repositories: errors first, then dirty repos, then clean repos. */
         const changeGroups = useMemo(() => {
           const errors = []
           const dirty = []
@@ -1590,11 +1590,11 @@ window.__ModuleLoader__.load({
     }
 
     // --- index.js ---
-    /** Client 半：注册字典、差异页签与顶部 Conversation 视图。 */
+    /** Client entry: register locales, right-sidebar diff tab, and conversation view. */
     function apply(ctx) {
       const t = ctx.locale.bind(NS)
 
-      /** 注册一个客户端能力；单个注册失败只记录错误，不拖垮宿主。 */
+      /** Register a single client capability while isolating host errors. */
       const register = (label, start) => {
         try {
           ctx.effect(() => {
@@ -1612,7 +1612,7 @@ window.__ModuleLoader__.load({
 
       register('git-diff: dictionaries', () => ctx.locale.register(NS, { zh, en }))
 
-      /** 在右侧栏打开一个工作区改动文件的差异页签。 */
+      /** Open a working-tree file diff tab in the right sidebar. */
       const openWorktreeDiff = (repo, scope, file) => {
         ctx.sidebarRight.openTab(DIFF_KIND, { params: { repo, scope, file } })
       }
@@ -1632,7 +1632,7 @@ window.__ModuleLoader__.load({
         ),
       )
 
-      /** 读取可选的 DSH 0.4.0 workspaces 服务，用于解析多目录工作区的环境目录列表。 */
+      /** Read the optional DSH 0.4.0 workspaces service for multi-directory environment resolution. */
       const getWorkspaces = () => (typeof ctx.get === 'function' ? ctx.get('workspaces', false) : ctx.workspaces)
 
       register('git-diff: view', () =>

@@ -5,10 +5,10 @@ import { parseBranchHeader, parseNumstatZ, parseStatusV1Z } from './parsers.js'
 import { jsonResponse } from './response.js'
 import { boundedMap, resolveRequestRoots } from './workspace.js'
 
-/** 工作区改动缓存，键为 roots 加扫描深度。 */
+/** Worktree response cache keyed by workspace roots and scan depth. */
 const worktreeCache = new Map()
 
-/** 清掉缓存中已过期的条目。 */
+/** Remove expired entries from the cache. */
 function pruneCache(cache, ttl) {
   const now = Date.now()
   for (const [key, entry] of cache) {
@@ -16,7 +16,7 @@ function pruneCache(cache, ttl) {
   }
 }
 
-/** 写入缓存并淘汰最旧的条目。 */
+/** Insert a cache entry while enforcing item count and byte size limits. */
 function setBoundedCache(cache, key, value, limit, byteLimit = Infinity) {
   const serialized = Number.isFinite(byteLimit) ? JSON.stringify(value) : null
   const bytes = serialized === null ? 0 : Buffer.byteLength(serialized)
@@ -32,7 +32,7 @@ function setBoundedCache(cache, key, value, limit, byteLimit = Infinity) {
   }
 }
 
-/** 按固定优先级把四组改动裁剪到 MAX_CHANGE_ENTRIES 条以内。 */
+/** Cap the four change groups to MAX_CHANGE_ENTRIES in priority order. */
 function capChangeEntries(detail) {
   let remaining = MAX_CHANGE_ENTRIES
   let truncated = false
@@ -49,9 +49,9 @@ function capChangeEntries(detail) {
 }
 
 /**
- * 读取单个仓库的未提交改动（只读）。
- * @param {string} repo 仓库绝对路径。
- * @param {string} root 工作区根目录，用于生成展示名。
+ * Read uncommitted working-tree changes for a single repository (read-only).
+ * @param {string} repo Absolute repository path.
+ * @param {string} root Workspace root used for fallback display names.
  */
 async function readWorktreeRepo(repo, root, signal, ctx, displayName) {
   const detail = {
@@ -125,7 +125,7 @@ async function readWorktreeRepo(repo, root, signal, ctx, displayName) {
   return detail
 }
 
-/** 收集工作区内所有仓库的未提交改动。 */
+/** Collect uncommitted working-tree changes across all repositories in the workspace. */
 async function collectWorktree(request) {
   const effectiveRoots = Array.isArray(request.roots) && request.roots.length > 0 ? request.roots : [request.root]
   const discovered = await discoverReposAcrossRoots(effectiveRoots, request.maxDepth, request.signal)
@@ -176,7 +176,7 @@ async function collectWorktree(request) {
   }
 }
 
-/** 处理工作区改动列表请求。 */
+/** Handle HTTP requests for the multi-repository worktree changes endpoint. */
 export async function handleWorktree(request, ctx) {
   const url = new URL(request.url)
   const resolved = resolveRequestRoots(url, ctx)

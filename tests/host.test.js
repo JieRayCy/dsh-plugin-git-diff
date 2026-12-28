@@ -140,7 +140,7 @@ test('supports DSH 0.4 multi-directory workspaces', async () => {
     get: (id) => (id === 'env-1' ? { resources: [{ kind: 'dir', path: wsA }, { kind: 'dir', path: wsB }] } : undefined),
     mainDirectory: () => wsA,
   }
-  // 将两个独立仓库放入两个环境目录：repoA -> wsA/sub，repoB -> wsB/sub。
+  // Place two independent repositories inside two environment directories: repoA -> wsA/sub, repoB -> wsB/sub.
   const repoA2 = path.join(wsA, 'sub'); mkdirSync(repoA2); g(repoA2, ['init', '-q'])
   g(repoA2, ['config', 'user.name', 'Regression']); g(repoA2, ['config', 'user.email', 'test@example.invalid'])
   writeFileSync(path.join(repoA2, 'a.txt'), 'a\n'); g(repoA2, ['add', '.']); g(repoA2, ['commit', '-qm', 'a'])

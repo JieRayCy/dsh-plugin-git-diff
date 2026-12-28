@@ -2,10 +2,10 @@ import { MAX_CONCURRENT_REQUESTS, REQUEST_TIMEOUT_MS } from './constants.js'
 import { supportsGit } from './git.js'
 import { jsonResponse } from './response.js'
 
-/** HTTP 路由的并发计数器。 */
+/** Active HTTP request counter for concurrency limiting. */
 const inFlight = { count: 0 }
 
-/** 包装只读 HTTP 路由：限制并发、探测 Git 版本并统一超时与异常兜底。 */
+/** Wrap a read-only HTTP route with concurrency limits, Git version check, timeout, and error handling. */
 export async function runRequest(request, ctx, handler) {
   if (inFlight.count >= MAX_CONCURRENT_REQUESTS) return jsonResponse(429, { error: 'busy' })
   inFlight.count += 1

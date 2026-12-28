@@ -2,10 +2,10 @@ import path from 'node:path'
 import { FIELD_SEP, PATCH_LINE_CHARS, PATCH_LINE_LIMIT } from './constants.js'
 
 /**
- * 校验请求里的单文件相对路径。
- * 拒绝空值、NUL、绝对路径、`..` 段与目录尾斜杠。
- * @param {string} file 请求参数。
- * @returns {string | null} 合法返回 null，否则返回错误码。
+ * Validate a relative file path from an incoming request.
+ * Rejects empty values, NUL bytes, absolute paths, `..` segments, and trailing slashes.
+ * @param {string} file Request file parameter.
+ * @returns {string | null} Null if valid, otherwise an error code.
  */
 export function safeRelativePath(file) {
   if (typeof file !== 'string' || file === '') return 'invalid-file'
@@ -15,14 +15,14 @@ export function safeRelativePath(file) {
   return null
 }
 
-/** 判断相对路径是否包含 `.git` 目录段（不区分大小写）。 */
+/** Return true if a relative path contains a `.git` segment (case-insensitive). */
 export function hasGitDirSegment(file) {
   return file.split(/[\\/]/).some((segment) => segment.toLowerCase() === '.git')
 }
 
 /**
- * 解析 `git status --porcelain=v1 --branch` 的分支头行。
- * @param {string} header `## ` 开头的头行。
+ * Parse the branch header line from `git status --porcelain=v1 --branch`.
+ * @param {string} header Header line starting with `## `.
  */
 export function parseBranchHeader(header) {
   const result = { branch: '', upstream: null, upstreamRef: '', unborn: false }
@@ -51,8 +51,8 @@ export function parseBranchHeader(header) {
 }
 
 /**
- * 解析 `git status --porcelain=v1 -z --branch` 的 NUL 分隔输出。
- * @param {string} stdout git 输出。
+ * Parse NUL-delimited output from `git status --porcelain=v1 -z --branch`.
+ * @param {string} stdout Raw git stdout.
  */
 export function parseStatusV1Z(stdout) {
   const records = typeof stdout === 'string' ? stdout.split(FIELD_SEP) : []
@@ -72,8 +72,8 @@ export function parseStatusV1Z(stdout) {
 }
 
 /**
- * 解析 `git diff --numstat -z` 输出。二进制文件的增删行数为 `-`，规范为 null 并标记 binary。
- * @param {string} stdout git 输出。
+ * Parse `git diff --numstat -z` output. Binary files report `-`, normalized to null with `binary: true`.
+ * @param {string} stdout Raw git stdout.
  */
 export function parseNumstatZ(stdout) {
   const counts = new Map()
@@ -92,8 +92,8 @@ export function parseNumstatZ(stdout) {
 }
 
 /**
- * 解析 unified diff 输出（`git diff`）：提取二进制标记、hunk 与逐行标记。
- * @param {string} raw git 原文。
+ * Parse unified diff output (`git diff`) into binary flag, hunks, and typed lines.
+ * @param {string} raw Raw unified diff text.
  */
 export function parseUnifiedDiff(raw) {
   const rawLines = (typeof raw === 'string' ? raw : '').split('\n')
