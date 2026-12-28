@@ -195,7 +195,7 @@ const worktreePayload = {
   }, {
     name: 'beta-repo',
     path: '/ws/beta-repo',
-    branch: 'master',
+    branch: 'main',
     upstream: { ahead: 1, behind: 1 },
     unborn: false,
     error: null,
