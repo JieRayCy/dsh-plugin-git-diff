@@ -118,7 +118,8 @@ function findAll(node, predicate, result = []) {
 function loadClient(fetchImpl) {
   const React = createReact()
   const registrations = new Map()
-  const openedTabs = []
+  const openedResources = []
+  const tabDefinitions = []
   const dictionaries = new Map()
   let client
   const store = new Map()
@@ -158,15 +159,17 @@ function loadClient(fetchImpl) {
       bind: () => translate,
       register: (namespace, value) => { dictionaries.set(namespace, value); return undefined },
     },
-    sidebarRightTabs: { register: () => undefined },
-    sidebarRight: { openTab: (kind, payload) => { openedTabs.push({ kind, payload }) } },
+    sidebarRightTabs: { register: (def) => { tabDefinitions.push(def); return undefined } },
+    sidebarRight: {
+      openResource: (address, options) => { openedResources.push({ address, options }) },
+    },
     slots: {
       inject(_name, start) { return start() },
       register(meta, component) { registrations.set(meta.name, component); return undefined },
     },
   }
   client.apply(ctx)
-  return { registrations, openedTabs, dictionaries, ctx }
+  return { registrations, openedResources, tabDefinitions, dictionaries, ctx }
 }
 
 const worktreePayload = {
@@ -266,10 +269,25 @@ test('registers view and renders per-repository working-tree changes with click-
   const row = findAll(renderer.tree, (node) => node.props?.['data-gm-wt-file'] === 'src/main.cpp')[0]
   assert.ok(row, 'missing changed file row')
   row.props.onClick()
-  assert.deepEqual(JSON.parse(JSON.stringify(harness.openedTabs)), [{
-    kind: 'git-diff-diff',
-    payload: { params: { repo: '/ws/beta-repo', scope: 'unstaged', file: 'src/main.cpp' } },
-  }])
+  row.props.onClick()
+  const expectedAddress = 'dsh-resource://git-diff/worktree?' + new URLSearchParams({
+    repo: '/ws/beta-repo',
+    scope: 'unstaged',
+    file: 'src/main.cpp',
+  }).toString()
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.openedResources)), [
+    {
+      address: expectedAddress,
+      options: { kind: 'git-diff-diff', params: { repo: '/ws/beta-repo', scope: 'unstaged', file: 'src/main.cpp' } },
+    },
+    {
+      address: expectedAddress,
+      options: { kind: 'git-diff-diff', params: { repo: '/ws/beta-repo', scope: 'unstaged', file: 'src/main.cpp' } },
+    },
+  ])
+  assert.equal(harness.tabDefinitions.length, 1)
+  assert.equal(harness.tabDefinitions[0].multiple, undefined)
+  assert.equal(harness.tabDefinitions[0].title(expectedAddress), 'main.cpp')
   const refresh = findAll(
     renderer.tree,
     (node) => node.type === 'button' && node.props?.className === 'gm-tool' && node.props?.['data-gm-action'] !== 'only-dirty',
@@ -282,7 +300,18 @@ test('registers view and renders per-repository working-tree changes with click-
 })
 
 test('renders file diff in the right sidebar tab', async () => {
+  let fetchCount = 0
+  let currentRevision = 1
+  const currentTab = {
+    contentId: 'dsh-resource://git-diff/worktree?' + new URLSearchParams({
+      repo: '/ws/beta-repo',
+      scope: 'unstaged',
+      file: 'src/main.cpp',
+    }).toString(),
+    navigation: { revision: currentRevision },
+  }
   const harness = loadClient((url) => {
+    fetchCount += 1
     const parsed = new URL(url, 'http://localhost')
     assert.equal(parsed.pathname, '/api/git-diff/diff')
     assert.equal(parsed.searchParams.get('repo'), '/ws/beta-repo')
@@ -293,14 +322,14 @@ test('renders file diff in the right sidebar tab', async () => {
       file: 'src/main.cpp',
       binary: false,
       truncated: false,
-      additions: 1,
+      additions: fetchCount,
       deletions: 1,
-      hunks: [{ header: '@@ -1,1 +1,1 @@', lines: [{ type: 'del', text: 'old line' }, { type: 'add', text: 'new line' }] }],
+      hunks: [{ header: '@@ -1,1 +1,1 @@', lines: [{ type: 'del', text: 'old line' }, { type: 'add', text: fetchCount === 1 ? 'new line' : 'updated line' }] }],
     }), { status: 200, headers: { 'content-type': 'application/json' } }))
   })
   const diffView = harness.registrations.get('sidebar.right.pane.tab')
   const renderer = new HookRenderer(diffView, {
-    useTabInfo: () => ({ tab: { contentId: 'tab-1', navigation: { params: { repo: '/ws/beta-repo', scope: 'unstaged', file: 'src/main.cpp' } } } }),
+    useTabInfo: () => ({ tab: { ...currentTab, navigation: { revision: currentRevision } } }),
   })
   renderer.render()
   await renderer.flush()
@@ -309,5 +338,14 @@ test('renders file diff in the right sidebar tab', async () => {
   assert.match(text, /new line/)
   assert.match(text, /src\/main\.cpp/)
   assert.match(text, /未暂存/)
+  assert.equal(fetchCount, 1)
+
+  // Re-activating the same diff tab increments revision and refreshes without blanking to loading.
+  currentRevision = 2
+  renderer.render()
+  assert.match(textContent(renderer.tree), /new line/)
+  await renderer.flush()
+  assert.match(textContent(renderer.tree), /updated line/)
+  assert.equal(fetchCount, 2)
   renderer.unmount()
 })

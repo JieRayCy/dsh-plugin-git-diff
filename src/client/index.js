@@ -1,6 +1,7 @@
 import { DIFF_ID, DIFF_KIND, NS, VIEW_ID } from './constants.js'
 import { DiffTitle, createDiffView, diffDefinition } from './diff-view.js'
 import { en, zh } from './i18n.js'
+import { diffResourceAddress } from './utils.js'
 import { createView } from './worktree-view.js'
 
 /** Client entry: register locales, right-sidebar diff tab, and conversation view. */
@@ -25,9 +26,13 @@ export function apply(ctx) {
 
   register('git-diff: dictionaries', () => ctx.locale.register(NS, { zh, en }))
 
-  /** Open a working-tree file diff tab in the right sidebar. */
+  /** Open or reveal a working-tree file diff tab in the right sidebar. */
   const openWorktreeDiff = (repo, scope, file) => {
-    ctx.sidebarRight.openTab(DIFF_KIND, { params: { repo, scope, file } })
+    const address = diffResourceAddress(repo, scope, file)
+    ctx.sidebarRight.openResource(address, {
+      kind: DIFF_KIND,
+      params: { repo, scope, file },
+    })
   }
 
   register('git-diff: diff type', () => ctx.sidebarRightTabs.register(diffDefinition(t)))

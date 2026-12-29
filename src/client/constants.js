@@ -18,6 +18,10 @@ export const WORKTREE_SCOPE_KEYS = {
 export const DIFF_ID = 'git-diff-diff'
 /** Diff tab kind. */
 export const DIFF_KIND = 'git-diff-diff'
+/** Base URI for right-sidebar working-tree diff resources. */
+export const DIFF_RESOURCE_PREFIX = 'dsh-resource://git-diff/worktree'
+/** Glob pattern matching working-tree diff resource addresses. */
+export const DIFF_RESOURCE_PATTERN = 'dsh-resource://git-diff/**'
 /** Repository indicator colors assigned deterministically by repo path. */
 export const PALETTE = [
   '#5b8ff9', '#5ad8a6', '#f6bd16', '#e8684a', '#6dc8ec', '#9270ca',

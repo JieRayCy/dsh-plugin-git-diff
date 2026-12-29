@@ -27,6 +27,10 @@ window.__ModuleLoader__.load({
     const DIFF_ID = 'git-diff-diff'
     /** Diff tab kind. */
     const DIFF_KIND = 'git-diff-diff'
+    /** Base URI for right-sidebar working-tree diff resources. */
+    const DIFF_RESOURCE_PREFIX = 'dsh-resource://git-diff/worktree'
+    /** Glob pattern matching working-tree diff resource addresses. */
+    const DIFF_RESOURCE_PATTERN = 'dsh-resource://git-diff/**'
     /** Repository indicator colors assigned deterministically by repo path. */
     const PALETTE = [
       '#5b8ff9', '#5ad8a6', '#f6bd16', '#e8684a', '#6dc8ec', '#9270ca',
@@ -756,12 +760,33 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Build a deterministic right-sidebar resource URI for a working-tree file diff. */
+    function diffResourceAddress(repo, scope, file) {
+      const query = new URLSearchParams({ repo, scope, file })
+      return DIFF_RESOURCE_PREFIX + '?' + query.toString()
+    }
+
+    /** Parse `{ repo, scope, file }` back from a diff resource URI, or return undefined. */
+    function parseDiffResourceAddress(address) {
+      if (typeof address !== 'string' || !address.startsWith(DIFF_RESOURCE_PREFIX)) return undefined
+      try {
+        const parsed = new URL(address)
+        const repo = parsed.searchParams.get('repo') ?? ''
+        const scope = parsed.searchParams.get('scope') ?? ''
+        const file = parsed.searchParams.get('file') ?? ''
+        if (repo === '' || scope === '' || file === '') return undefined
+        return { repo, scope, file }
+      } catch {
+        return undefined
+      }
+    }
+
     /** Empty navigation parameters are also used by the host on restoration. */
     function tabParams(tab) {
       const params = tab.navigation?.params
       if (params !== null && typeof params === 'object' && Object.keys(params).length > 0) return params
       const contentId = typeof tab.contentId === 'string' ? tab.contentId : ''
-      return recallTabParams(contentId) ?? {}
+      return recallTabParams(contentId) ?? parseDiffResourceAddress(contentId) ?? {}
     }
 
     /** Parse starting line numbers and line counts from a unified diff hunk header. */
@@ -838,8 +863,12 @@ window.__ModuleLoader__.load({
         id: DIFF_ID,
         kind: DIFF_KIND,
         priority: 'builtin',
-        multiple: true,
-        title: () => t('diff.title'),
+        patterns: [DIFF_RESOURCE_PATTERN],
+        title: (address) => {
+          const parsed = parseDiffResourceAddress(address)
+          const name = parsed?.file.split(/[/\\]/).pop() ?? ''
+          return name !== '' ? name : t('diff.title')
+        },
       }
     }
 
@@ -852,7 +881,9 @@ window.__ModuleLoader__.load({
         const repo = typeof params.repo === 'string' ? params.repo : ''
         const file = typeof params.file === 'string' ? params.file : ''
         const scope = WORKTREE_SCOPES.includes(params.scope) ? params.scope : ''
+        const revision = typeof tab.navigation?.revision === 'number' ? tab.navigation.revision : 0
         const [state, setState] = useState({ status: 'loading' })
+        const loadedTargetRef = useRef('')
 
         useEffect(() => {
           if (contentId === '' || repo === '' || scope === '' || file === '') return
@@ -861,11 +892,16 @@ window.__ModuleLoader__.load({
 
         useEffect(() => {
           if (repo === '' || scope === '' || file === '') {
+            loadedTargetRef.current = ''
             setState({ status: 'error', message: t('diff.missingParams') })
             return undefined
           }
+          const targetKey = `${repo}\0${scope}\0${file}`
           const controller = new AbortController()
-          setState({ status: 'loading' })
+          if (loadedTargetRef.current !== targetKey) {
+            loadedTargetRef.current = targetKey
+            setState({ status: 'loading' })
+          }
           const query = new URLSearchParams({ repo, scope, file })
           fetch(DIFF_URL + '?' + query.toString(), { signal: controller.signal })
             .then(async (response) => {
@@ -877,13 +913,14 @@ window.__ModuleLoader__.load({
             })
             .catch((error) => {
               if (controller.signal.aborted) return
+              loadedTargetRef.current = ''
               setState({
                 status: 'error',
                 message: error instanceof Error ? error.message : String(error),
               })
             })
           return () => controller.abort()
-        }, [repo, file, scope])
+        }, [repo, file, scope, revision])
 
         const hasAdditions = state.status === 'ready' && typeof state.data.additions === 'number'
         const hasDeletions =
@@ -1612,9 +1649,13 @@ window.__ModuleLoader__.load({
 
       register('git-diff: dictionaries', () => ctx.locale.register(NS, { zh, en }))
 
-      /** Open a working-tree file diff tab in the right sidebar. */
+      /** Open or reveal a working-tree file diff tab in the right sidebar. */
       const openWorktreeDiff = (repo, scope, file) => {
-        ctx.sidebarRight.openTab(DIFF_KIND, { params: { repo, scope, file } })
+        const address = diffResourceAddress(repo, scope, file)
+        ctx.sidebarRight.openResource(address, {
+          kind: DIFF_KIND,
+          params: { repo, scope, file },
+        })
       }
 
       register('git-diff: diff type', () => ctx.sidebarRightTabs.register(diffDefinition(t)))

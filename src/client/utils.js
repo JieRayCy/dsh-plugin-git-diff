@@ -1,4 +1,4 @@
-import { PALETTE, TAB_PARAMS_KEY, TAB_PARAMS_LIMIT } from './constants.js'
+import { DIFF_RESOURCE_PREFIX, PALETTE, TAB_PARAMS_KEY, TAB_PARAMS_LIMIT } from './constants.js'
 
 /** In-memory worktree snapshot cache used to avoid blank flashes on remount. */
 export const changesCache = new Map()
@@ -57,12 +57,33 @@ export function recallTabParams(contentId) {
   }
 }
 
+/** Build a deterministic right-sidebar resource URI for a working-tree file diff. */
+export function diffResourceAddress(repo, scope, file) {
+  const query = new URLSearchParams({ repo, scope, file })
+  return DIFF_RESOURCE_PREFIX + '?' + query.toString()
+}
+
+/** Parse `{ repo, scope, file }` back from a diff resource URI, or return undefined. */
+export function parseDiffResourceAddress(address) {
+  if (typeof address !== 'string' || !address.startsWith(DIFF_RESOURCE_PREFIX)) return undefined
+  try {
+    const parsed = new URL(address)
+    const repo = parsed.searchParams.get('repo') ?? ''
+    const scope = parsed.searchParams.get('scope') ?? ''
+    const file = parsed.searchParams.get('file') ?? ''
+    if (repo === '' || scope === '' || file === '') return undefined
+    return { repo, scope, file }
+  } catch {
+    return undefined
+  }
+}
+
 /** Empty navigation parameters are also used by the host on restoration. */
 export function tabParams(tab) {
   const params = tab.navigation?.params
   if (params !== null && typeof params === 'object' && Object.keys(params).length > 0) return params
   const contentId = typeof tab.contentId === 'string' ? tab.contentId : ''
-  return recallTabParams(contentId) ?? {}
+  return recallTabParams(contentId) ?? parseDiffResourceAddress(contentId) ?? {}
 }
 
 /** Parse starting line numbers and line counts from a unified diff hunk header. */

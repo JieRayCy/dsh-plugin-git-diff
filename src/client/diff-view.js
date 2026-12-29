@@ -1,7 +1,15 @@
-import { DIFF_ID, DIFF_KIND, DIFF_RENDER_LIMIT, DIFF_URL, WORKTREE_SCOPES, WORKTREE_SCOPE_KEYS } from './constants.js'
+import {
+  DIFF_ID,
+  DIFF_KIND,
+  DIFF_RENDER_LIMIT,
+  DIFF_RESOURCE_PATTERN,
+  DIFF_URL,
+  WORKTREE_SCOPES,
+  WORKTREE_SCOPE_KEYS,
+} from './constants.js'
 import { failureMessage, text } from './i18n.js'
 import { DIFF_STYLE } from './styles.js'
-import { hunkInfo, rememberTabParams, tabParams } from './utils.js'
+import { hunkInfo, parseDiffResourceAddress, rememberTabParams, tabParams } from './utils.js'
 
 /** Diff tab definition registered with `sidebarRightTabs`. */
 export function diffDefinition(t) {
@@ -9,8 +17,12 @@ export function diffDefinition(t) {
     id: DIFF_ID,
     kind: DIFF_KIND,
     priority: 'builtin',
-    multiple: true,
-    title: () => t('diff.title'),
+    patterns: [DIFF_RESOURCE_PATTERN],
+    title: (address) => {
+      const parsed = parseDiffResourceAddress(address)
+      const name = parsed?.file.split(/[/\\]/).pop() ?? ''
+      return name !== '' ? name : t('diff.title')
+    },
   }
 }
 
@@ -23,7 +35,9 @@ export function createDiffView(t) {
     const repo = typeof params.repo === 'string' ? params.repo : ''
     const file = typeof params.file === 'string' ? params.file : ''
     const scope = WORKTREE_SCOPES.includes(params.scope) ? params.scope : ''
+    const revision = typeof tab.navigation?.revision === 'number' ? tab.navigation.revision : 0
     const [state, setState] = useState({ status: 'loading' })
+    const loadedTargetRef = useRef('')
 
     useEffect(() => {
       if (contentId === '' || repo === '' || scope === '' || file === '') return
@@ -32,11 +46,16 @@ export function createDiffView(t) {
 
     useEffect(() => {
       if (repo === '' || scope === '' || file === '') {
+        loadedTargetRef.current = ''
         setState({ status: 'error', message: t('diff.missingParams') })
         return undefined
       }
+      const targetKey = `${repo}\0${scope}\0${file}`
       const controller = new AbortController()
-      setState({ status: 'loading' })
+      if (loadedTargetRef.current !== targetKey) {
+        loadedTargetRef.current = targetKey
+        setState({ status: 'loading' })
+      }
       const query = new URLSearchParams({ repo, scope, file })
       fetch(DIFF_URL + '?' + query.toString(), { signal: controller.signal })
         .then(async (response) => {
@@ -48,13 +67,14 @@ export function createDiffView(t) {
         })
         .catch((error) => {
           if (controller.signal.aborted) return
+          loadedTargetRef.current = ''
           setState({
             status: 'error',
             message: error instanceof Error ? error.message : String(error),
           })
         })
       return () => controller.abort()
-    }, [repo, file, scope])
+    }, [repo, file, scope, revision])
 
     const hasAdditions = state.status === 'ready' && typeof state.data.additions === 'number'
     const hasDeletions =
